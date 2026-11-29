@@ -1,4 +1,4 @@
-# MediBook-T: Clinic Appointment System
+# MediBook-20: Clinic Appointment System
 
 IS434 Service-Oriented Architecture, team project.
 
@@ -6,7 +6,7 @@ MediBook is a booking and billing system for a private clinic. Patients register
 
 The system is one **Java JSP web app** (UI + API gateway) and **five Python Flask microservices**. Each service owns its own tables and talks to the others only through REST + JSON.
 
-> **Team number T = _?_** (keep T in one constant in each service's `config.py` and in the JSP app's config)
+> **Team number T = 20** (keep T = 20 in one constant in each service's `config.py` and in the JSP app's config)
 
 ---
 
@@ -30,12 +30,17 @@ Every member must be able to explain **every** part of the system in the final d
 
 | Parameter | Formula | Our value |
 |-----------|---------|-----------|
-| Clinic name | MediBook-T | MediBook-_T_ |
-| Booking fee (EGP, never covered by insurance) | 20 + T | _ |
-| Loyalty threshold (completed visits) | 3 + (T mod 3) | _ |
+| Clinic name | MediBook-T | **MediBook-20** |
+| Booking fee (EGP, never covered by insurance) | 20 + T | **40.00** |
+| Loyalty threshold (completed visits) | 3 + (T mod 3) | **5** (20 mod 3 = 2) |
 | Loyalty discount | 10% | 10% |
 
-Compute these from one `T` constant in each `config.py` and in the JSP app config. Never hard-code the numbers anywhere else.
+Compute these from one `T` constant in each `config.py` and in the JSP app config. Never hard-code the numbers anywhere else. A submission that uses another team's values gets zero for the affected parts.
+
+Expected Billing results with our values (use them to test):
+
+- Dr. Mona Khaled (600.00), patient on GOLD with 5 completed visits: 600 - 60 = 540; 80% of 540 = 432 (under the 500 cap); 540 - 432 + 40 = **148.00 EGP**
+- Dr. Hany Fawzy (350.00), patient on BASIC with 0 visits: no discount; 50% of 350 = 175 (under the 200 cap); 350 - 175 + 40 = **215.00 EGP**
 
 ---
 
@@ -62,6 +67,8 @@ Who calls whom:
 
 **Database approach:** we use the official approach: `mysql-connector-python` with hand-written, parameterized SQL.
 
+The Lab 08 tools (SQLAlchemy, Flask-Migrate, Flask-RESTful) are allowed but give no extra marks. If the team decides to switch, it must be **all five services together**, decided before Phase 1 work starts, and we follow the rules in section 3 of the project document (one `version_table` per service, `models.py` with only our own tables, the same error format, the atomic reserve, `models.py` + `migrations/` + `seed.py` as deliverables). Update this line if we switch.
+
 ---
 
 ## 4. Repository structure
@@ -81,7 +88,7 @@ webapp/                 JSP/Servlet project (Tomcat 10.x)   Member 1 creates it
   config.properties (or a constants class)  service URLs + team number
   servlets + JSP pages                       Member 1 sets up the project
 postman/
-  medibook-T.postman_collection.json    Member 1 merges everyone's requests
+  medibook-20.postman_collection.json    Member 1 merges everyone's requests
 ```
 
 ---
@@ -96,7 +103,7 @@ postman/
 | 1 | Doctor & Schedule Service: `GET /api/doctors?specialty=`, `GET /api/doctors/{id}`, `GET /api/doctors/{id}/slots?date=`, `GET /api/slots/{id}`, `PUT /api/slots/{id}/reserve` (one atomic UPDATE + `rowcount`), `PUT /api/slots/{id}/release` |
 | 1 | Create the `webapp` JSP/Servlet project (Tomcat 10.x), `config.properties`, and one shared HTTP helper class (HttpClient + Gson + status check + "service temporarily unavailable" on connection refused) that every servlet uses; `index.jsp` + `DoctorServlet` (filter by specialty); `slots.jsp` + `SlotServlet` (grouped by date) |
 | 3 | `error.jsp` (friendly message from `errorMessage`) |
-| 2, 3 | Collect every member's Postman requests (success + error cases) into `postman/medibook-T.postman_collection.json` |
+| 2, 3 | Collect every member's Postman requests (success + error cases) into `postman/medibook-20.postman_collection.json` |
 
 ### Member 2 (Abdelrahman Yasser): Patient Service + account pages
 
@@ -114,7 +121,7 @@ postman/
 |-------|-------|
 | 1 | `GET /api/billing/plans/{plan_code}` (Member 2 depends on it, so finish it first) |
 | 2 | `POST /api/billing/quote` and `POST /api/billing/invoices` with the 6-step calculation using `Decimal`, rounded to 2 decimals; `409` if the appointment already has an invoice; `GET /api/billing/invoices/{appointment_id}`; `PUT .../cancel` |
-| 2 | Test both worked examples from section 5.3 with our T |
+| 2 | Test with our values: the expected totals are 148.00 and 215.00 EGP (section 2 of this README) |
 | 2 | `book.jsp` + `QuoteServlet` (price breakdown + reason field); `confirmation.jsp` + `BookServlet` (appointment no., doctor, room, date, time, total as `135.00 EGP`, notification status) |
 
 ### Member 4 (Hatem Hussein Omar): Appointment Service
@@ -132,9 +139,9 @@ postman/
 
 | Phase | Tasks |
 |-------|-------|
-| 2 | `POST /api/notifications/send`: calls Appointment, Patient, Doctor & Schedule (doctor + slot), Billing (CONFIRMED only); prints EMAIL + SMS with `MediBook-T`; inserts 2 rows. `GET /api/notifications?patient_id=` |
+| 2 | `POST /api/notifications/send`: calls Appointment, Patient, Doctor & Schedule (doctor + slot), Billing (CONFIRMED only); prints EMAIL + SMS with `MediBook-20`; inserts 2 rows. `GET /api/notifications?patient_id=` |
 | 3 | F1: `doctor.jsp` + `DoctorDashboardServlet` (pick doctor + date, list with patient names, "Mark completed") |
-| 3 | F2 bonus: `PUT /api/appointments/{id}/reschedule` in the Appointment Service (coordinate with Member 4) + Reschedule button on `my-appointments.jsp` (coordinate with Member 2) |
+| 3 | F2 (optional, up to +5 bonus marks): `PUT /api/appointments/{id}/reschedule` in the Appointment Service (coordinate with Member 4) + Reschedule button on `my-appointments.jsp` (coordinate with Member 2) |
 | 3 | Final README (how to run, screenshots), the demo laptop with all 5 services, Tomcat and MySQL running |
 
 ### Everyone
@@ -157,7 +164,7 @@ postman/
 | 3. Full system | 15 to 18 Dec | **Fri 2026-12-18** (final) | Members 4, 5, 2 |
 | Discussion | 19 to 24 Dec | our slot | everyone |
 
-Late phases are not accepted. Each phase: submit the GitHub link + `medibook-T-phaseN.zip` on Google Classroom.
+Late phases are not accepted. Each phase: submit the GitHub link + `medibook-20-phaseN.zip` (for example `medibook-20-phase1.zip`) on Google Classroom.
 
 ---
 
