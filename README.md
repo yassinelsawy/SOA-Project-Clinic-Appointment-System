@@ -196,12 +196,106 @@ Open `webapp/` in NetBeans, IntelliJ or Eclipse, add Tomcat 10.x as the server, 
 
 ---
 
-## 8. Git workflow
+## 8. Git workflow and branching rules
 
-1. Clone once: `git clone https://github.com/yassinelsawy/SOA-Project-Clinic-Appointment-System.git`
-2. Work on your own branch: `git checkout -b member2-patient`
-3. Commit small and often with clear messages: `git commit -m "Patient: register validation"`
-4. Push and open a Pull Request to `master`; the leader merges
-5. Pull `master` every day: `git pull origin master`
-6. Only touch files you own. If you need a change in someone else's file, ask them
-7. Never commit passwords, `venv/` or `target/` (see `.gitignore`)
+### Rule 1: all work happens in branches
+
+- **Nobody pushes directly to `master`.** `master` always holds working code that we can submit.
+- Every task gets its own branch, created from the latest `master`.
+- When the task is done, push the branch and open a **Pull Request (PR) to `master`**.
+- The team leader (Yassin) reviews and merges the PR. Merge only when your service starts and its endpoints work in Postman.
+- After the merge, delete the branch (GitHub shows a "Delete branch" button).
+
+### Rule 2: branch naming
+
+Format:
+
+```
+<type>/<area>-<short-description>
+```
+
+- **All lowercase**, words separated by **hyphens** (`-`), no spaces, no underscores, no names of people.
+- Keep the description short: 2 to 4 words.
+
+**`<type>`** (what kind of work):
+
+| Type | Use it for |
+|------|-----------|
+| `feature` | new endpoint, page or functionality |
+| `fix` | fixing a bug |
+| `test` | Postman requests and test data |
+| `docs` | README and documentation |
+| `setup` | project setup, config files, database scripts |
+
+**`<area>`** (which part of the system):
+
+| Area | Owner |
+|------|-------|
+| `doctor` | Member 1 |
+| `database` | Member 1 |
+| `postman` | Member 1 |
+| `patient` | Member 2 |
+| `billing` | Member 3 |
+| `appointment` | Member 4 |
+| `notification` | Member 5 |
+| `webapp` | the owner of the page (see section 5) |
+
+**Examples:**
+
+| Good | Bad (why) |
+|------|-----------|
+| `setup/database-schema` | `Database` (no type, capital letter) |
+| `feature/doctor-reserve-slot` | `feature/doctor_reserve_slot` (underscores) |
+| `feature/patient-register` | `yassin-branch` (person name, no task) |
+| `feature/billing-quote` | `feature/billing` (no description) |
+| `feature/appointment-book` | `feature/appointment-book-cancel-complete-and-compensation` (too long, split it) |
+| `feature/webapp-login-page` | `new stuff` (spaces, unclear) |
+| `fix/billing-insurance-cap` | `fix` (no area, no description) |
+| `feature/notification-send` | `master2` (copy of master) |
+| `docs/readme-run-steps` | |
+
+### Rule 3: commit messages
+
+Format: `<Area>: <what you did>`, in the present tense.
+
+```
+Billing: add quote endpoint
+Patient: validate phone number on register
+Webapp: show price breakdown on book page
+Fix Doctor: return 409 when slot already booked
+```
+
+Commit small and often. Every member commits from **their own GitHub account** (the commit history shows who built what).
+
+### Daily steps
+
+```bash
+# 1. Clone once
+git clone https://github.com/yassinelsawy/SOA-Project-Clinic-Appointment-System.git
+
+# 2. Before starting a task: get the latest master
+git checkout master
+git pull origin master
+
+# 3. Create your task branch
+git checkout -b feature/billing-quote
+
+# 4. Work, then commit
+git add .
+git commit -m "Billing: add quote endpoint"
+
+# 5. Push the branch and open a Pull Request on GitHub
+git push -u origin feature/billing-quote
+
+# 6. If master changed while you worked, update your branch
+git checkout master
+git pull origin master
+git checkout feature/billing-quote
+git merge master
+```
+
+### Other rules
+
+- Only change files you own. If you need a change in someone else's service or page, ask them or open an issue.
+- Never commit passwords, `venv/`, `target/` or IDE files (see `.gitignore`).
+- Before each phase deadline, everything for that phase must be merged into `master` at least **one day early**, so we can test the full system and make the zip from `master`.
