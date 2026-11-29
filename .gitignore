@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+.env
+
+# Java / Maven / IDEs
+webapp/target/
+target/
+*.class
+*.war
+.idea/
+*.iml
+nbproject/private/
+build/
+.classpath
+.project
+.settings/
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Submission zips
+*.zip
