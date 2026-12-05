@@ -168,7 +168,66 @@ Late phases are not accepted. Each phase: submit the GitHub link + `medibook-20-
 
 ---
 
-## 7. How to run
+## 7. Tasks by phase
+
+Each phase builds on the one before. A task is **done** only when it works in Postman, including its error cases, and is merged into `master`.
+
+### Phase 1: Foundations (due Sun 2026-12-06, 20 marks)
+
+| # | Task | Owner | Marks |
+|---|------|-------|-------|
+| 1.1 | `database/schema.sql` + `database/sample_data.sql` (5 doctors, 20 slots, 3 plans) and the `clinic_user` DB user | Mohammed | 3 |
+| 1.2 | Doctor & Schedule Service: `GET /api/doctors?specialty=`, `GET /api/doctors/{id}`, `GET /api/doctors/{id}/slots?date=`, `GET /api/slots/{id}`, `PUT /api/slots/{id}/reserve` (atomic), `PUT /api/slots/{id}/release` | Mohammed | 6 |
+| 1.3 | Patient Service: `POST /register` (validation, hashed password, plan check through Billing), `POST /login`, `GET /api/patients/{id}`, `PUT /api/patients/{id}/visits` | Abdelrahman | 6 |
+| 1.4 | 3 test patients registered through the API: no insurance, BASIC, GOLD | Abdelrahman | (in 1.3) |
+| 1.5 | Billing `GET /api/billing/plans/{plan_code}` (Abdelrahman's `register` depends on it) | Yassin | |
+| 1.6 | `GET /health` + the one error format in **every** service (Appointment and Notification: `/health` only for now) | Each service owner | 2 |
+| 1.7 | JSP project setup + shared HTTP helper class; `index.jsp` + `DoctorServlet`; `slots.jsp` + `SlotServlet` | Mohammed | 3 (shared) |
+| 1.8 | `register.jsp` + `RegisterServlet`; `login.jsp` + `LoginServlet`; session check (`AuthFilter`) | Abdelrahman | (in 1.7) |
+| 1.9 | Postman requests for every Phase 1 endpoint, error cases included | Each owner, merged by Mohammed | |
+| 1.10 | README up to date; submit GitHub link + `medibook-20-phase1.zip` | Yassin | |
+
+**Done when:** every Phase 1 endpoint answers correctly in Postman (with its errors), and in the browser a patient can **register, log in, browse doctors and see free slots**.
+
+### Phase 2: Booking (due Mon 2026-12-14, 40 marks)
+
+| # | Task | Owner | Marks |
+|---|------|-------|-------|
+| 2.1 | Billing: `POST /quote`, `POST /invoices` (409 on duplicate), `GET /invoices/{appointment_id}`, `PUT /invoices/{appointment_id}/cancel`; totals checked against 148.00 and 215.00 | Yassin | 11 |
+| 2.2 | Appointment: `POST /api/appointments/book` (steps 1 to 8 of section 6.1 of the spec) | Hatem | 12 |
+| 2.3 | Appointment: `GET /api/appointments/{id}`, `GET /api/appointments?patient_id=` (newest first, 400 if missing) | Hatem | (in 2.2) |
+| 2.4 | Notification: `POST /api/notifications/send` (calls Appointment, Patient, Doctor twice, Billing for CONFIRMED), console EMAIL + SMS with `MediBook-20`, 2 log rows; `GET /api/notifications?patient_id=` | Eyad | 9 |
+| 2.5 | `book.jsp` + `QuoteServlet` (price breakdown + reason field) | Yassin | 5 |
+| 2.6 | `confirmation.jsp` + `BookServlet` (appointment no., doctor, room, date, time, total as `148.00 EGP`, notification status) | Yassin | (in 2.5) |
+| 2.7 | Postman collection `postman/medibook-20.postman_collection.json`: one request per endpoint, error cases included | Mohammed (everyone sends theirs) | 3 |
+| 2.8 | Submit GitHub link + `medibook-20-phase2.zip` | Yassin | |
+
+**Done when:** a logged-in patient books a slot **from the browser** and sees the correct price; the invoice and the 2 `notification_log` rows exist in MySQL; the EMAIL and SMS appear in the Notification console.
+
+### Phase 3: Full system (due Fri 2026-12-18, final, 20 marks)
+
+| # | Task | Owner | Marks |
+|---|------|-------|-------|
+| 3.1 | Appointment: `PUT /{id}/cancel` (section 6.2) and `PUT /{id}/complete` (section 6.3) | Hatem | 4 |
+| 3.2 | Compensation in `book` (Billing fails: release slot, cancel appointment, 503; Notification fails: `"notification": "FAILED"`) and clean 503s in every service when another one is down | Hatem leads, every owner checks their service | 5 |
+| 3.3 | Patient: `GET /api/patients/{id}/appointments` (profile + list from Appointment, 503 if down) | Abdelrahman | (in 3.4) |
+| 3.4 | `my-appointments.jsp` + `MyAppointmentsServlet` + `CancelServlet` | Abdelrahman | 4 |
+| 3.5 | `error.jsp` (friendly message from the service's `error.message`) | Mohammed | (in 3.4) |
+| 3.6 | F1: `GET /api/appointments?doctor_id=&date=` | Hatem | 4 |
+| 3.7 | F1: `doctor.jsp` + `DoctorDashboardServlet` with "Mark completed" | Eyad | (in 3.6) |
+| 3.8 | F2 (optional, up to +5 bonus): `PUT /api/appointments/{id}/reschedule` + Reschedule button | Eyad (with Hatem and Abdelrahman) | +5 |
+| 3.9 | Final README (how to run, approach, screenshots) + demo laptop ready | Eyad, checked by Yassin | 3 |
+| 3.10 | Submit GitHub link + `medibook-20-phase3.zip` | Yassin | |
+
+**Done when:** the whole system works end to end, including the doctor dashboard; **stop any one service and the rest still answer with clean 503 errors**; a cancelled slot can be booked again.
+
+### Discussion (19 to 24 Dec, 20 marks)
+
+Live demo on one laptop with all 5 services, Tomcat and MySQL running before our slot. Every member is examined individually and must be able to explain **any** part of the system, not only their own.
+
+---
+
+## 8. How to run
 
 ### Database
 
@@ -203,7 +262,7 @@ Open `webapp/` in NetBeans, IntelliJ or Eclipse, add Tomcat 10.x as the server, 
 
 ---
 
-## 8. Git workflow and branching rules
+## 9. Git workflow and branching rules
 
 ### Rule 1: all work happens in branches
 
