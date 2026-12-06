@@ -15,10 +15,10 @@ The system is one **Java JSP web app** (UI + API gateway) and **five Python Flas
 | # | Name | Student ID | Owns |
 |---|------|-----------|------|
 | 1 | Mohammed Hany Raafat | 20230581 | Doctor & Schedule Service, database, JSP: index + slots + error page, Postman |
-| 2 | Abdelrahman Yasser | 20230220 | Patient Service, JSP: register + login + session + my-appointments |
-| 3 | Yassin Elsawy | 20230465 | Billing Service, JSP: book + confirmation |
-| 4 | Hatem Hussein Omar | 20231238 | Appointment Service (book, cancel, complete, compensation) |
-| 5 | Eyad Tamer | 20230074 | Notification Service, F1 doctor dashboard, F2 reschedule, README + demo |
+| 2 | Abdelrahman Yasser | 20230220 | Patient Service, JSP: register + login + session + my-appointments (+ F2 button) |
+| 3 | Yassin Elsawy | 20230465 | Billing Service, JSP: book + confirmation, README + submissions (Phases 1, 2) |
+| 4 | Hatem Hussein Omar | 20231238 | Appointment Service (book, cancel, complete, compensation, F1 endpoint) |
+| 5 | Eyad Tamer | 20230074 | Notification Service, F1 doctor dashboard page, F2 reschedule, final README + demo |
 
 Team leader: Yassin Elsawy (20230465)
 
@@ -95,54 +95,81 @@ postman/
 
 ## 5. Responsibilities
 
+Every task has the same number as in section 7 (tasks by phase), so the two sections always match. The phase of each task follows the phase table of the project document (section 8 of the spec).
+
 ### Member 1 (Mohammed Hany Raafat): Doctor & Schedule Service + database + JSP browsing pages
 
-| Phase | Tasks |
-|-------|-------|
-| 1 | `database/schema.sql` and `database/sample_data.sql` exactly as in section 4 of the spec; the `clinic_user` DB user; help everyone set up MySQL |
-| 1 | Doctor & Schedule Service: `GET /api/doctors?specialty=`, `GET /api/doctors/{id}`, `GET /api/doctors/{id}/slots?date=`, `GET /api/slots/{id}`, `PUT /api/slots/{id}/reserve` (one atomic UPDATE + `rowcount`), `PUT /api/slots/{id}/release` |
-| 1 | Create the `webapp` JSP/Servlet project (Tomcat 10.x), `config.properties`, and one shared HTTP helper class (HttpClient + Gson + status check + "service temporarily unavailable" on connection refused) that every servlet uses; `index.jsp` + `DoctorServlet` (filter by specialty); `slots.jsp` + `SlotServlet` (grouped by date) |
-| 3 | `error.jsp` (friendly message from `errorMessage`) |
-| 2, 3 | Collect every member's Postman requests (success + error cases) into `postman/medibook-20.postman_collection.json` |
+| Phase | Task | What |
+|-------|------|------|
+| 1 | 1.1 | `database/schema.sql` + `database/sample_data.sql` exactly as in section 4 of the spec. Foreign keys **only inside one service** (the only one allowed is `slots` → `doctors`). The `clinic_user` DB user. Help everyone set up MySQL |
+| 1 | 1.2 | Doctor & Schedule Service: `GET /api/doctors?specialty=`, `GET /api/doctors/{id}`, `GET /api/doctors/{id}/slots?date=`, `GET /api/slots/{id}`, `PUT /api/slots/{id}/reserve` (one atomic UPDATE + `rowcount`), `PUT /api/slots/{id}/release` |
+| 1 | 1.6 | `/health` + the one error format in the Doctor service |
+| 1 | 1.7 | The `webapp` JSP/Servlet project (Tomcat 10.x), `config.properties`, one shared HTTP helper class used by every servlet; `index.jsp` + `DoctorServlet` (filter by specialty); `slots.jsp` + `SlotServlet` (grouped by date); money shown as `600.00 EGP` |
+| 1 | 1.9 | Postman requests for the Doctor service, error cases included |
+| 2 | 2.7 | Merge everyone's Postman requests into `postman/medibook-20.postman_collection.json` |
+| 3 | 3.5 | Final `error.jsp`: friendly message from the service's `error.message`, and "This service is temporarily unavailable, please try again" when a service is down |
+| 3 | 3.10 | Merge everyone's Phase 3 requests into the Postman collection |
 
 ### Member 2 (Abdelrahman Yasser): Patient Service + account pages
 
-| Phase | Tasks |
-|-------|-------|
-| 1 | Patient Service: `POST /register` (validation: name, email with `@`, phone 11 digits starting `01`, password 6+ chars; plan checked through Billing; werkzeug hash; `409 EMAIL_EXISTS`), `POST /login` (`401 INVALID_CREDENTIALS`), `GET /api/patients/{id}`, `PUT /api/patients/{id}/visits`. Never return `password_hash` |
-| 1 | `register.jsp` + `RegisterServlet` (plan dropdown: none, BASIC, GOLD, STAFF); `login.jsp` + `LoginServlet` (store `patient_id` in `HttpSession`); `AuthFilter` that redirects to `login.jsp` when there is no session; logout |
-| 1 | Register the 3 test patients through the API (no insurance, BASIC, GOLD) |
-| 3 | `GET /api/patients/{id}/appointments` (profile + list from the Appointment Service, 503 if down) |
-| 3 | `my-appointments.jsp` + `MyAppointmentsServlet` + `CancelServlet` (Cancel button on CONFIRMED rows) |
+| Phase | Task | What |
+|-------|------|------|
+| 1 | 1.3 | Patient Service: `POST /register` (name not empty, email with `@`, phone 11 digits starting `01`, password 6+ chars; plan checked through Billing; werkzeug hash; `409 EMAIL_EXISTS`), `POST /login` (`401 INVALID_CREDENTIALS`), `GET /api/patients/{id}`, `PUT /api/patients/{id}/visits`. Never return `password_hash` |
+| 1 | 1.4 | Register the 3 test patients through the API (no insurance, BASIC, GOLD) |
+| 1 | 1.6 | `/health` + the one error format in the Patient service |
+| 1 | 1.8 | `register.jsp` + `RegisterServlet` (plan dropdown: none, BASIC, GOLD, STAFF); `login.jsp` + `LoginServlet` (`patient_id` in `HttpSession`); `AuthFilter` (no session: redirect to login); logout |
+| 1 | 1.9 | Postman requests for the Patient service, error cases included |
+| 3 | 3.2 | Patient answers clean 503s when Billing or Appointment is down |
+| 3 | 3.3 | `GET /api/patients/{id}/appointments` (profile + list from the Appointment Service, 503 if it is down) |
+| 3 | 3.4 | `my-appointments.jsp` + `MyAppointmentsServlet` + `CancelServlet` (Cancel button on CONFIRMED rows) |
+| 3 | 3.8 | F2 (optional): Reschedule button on `my-appointments.jsp`, with Eyad |
+| 3 | 3.10 | Postman requests for the Phase 3 Patient endpoint |
 
-### Member 3 (Yassin Elsawy): Billing Service + booking pages
+### Member 3 (Yassin Elsawy): Billing Service + booking pages + README and submissions
 
-| Phase | Tasks |
-|-------|-------|
-| 1 | `GET /api/billing/plans/{plan_code}` (Member 2 depends on it, so finish it first) |
-| 2 | `POST /api/billing/quote` and `POST /api/billing/invoices` with the 6-step calculation using `Decimal`, rounded to 2 decimals; `409` if the appointment already has an invoice; `GET /api/billing/invoices/{appointment_id}`; `PUT .../cancel` |
-| 2 | Test with our values: the expected totals are 148.00 and 215.00 EGP (section 2 of this README) |
-| 2 | `book.jsp` + `QuoteServlet` (price breakdown + reason field); `confirmation.jsp` + `BookServlet` (appointment no., doctor, room, date, time, total as `135.00 EGP`, notification status) |
+| Phase | Task | What |
+|-------|------|------|
+| 1 | 1.5 | `GET /api/billing/plans/{plan_code}` (Abdelrahman's `register` depends on it) |
+| 1 | 1.6 | `/health` + the one error format in the Billing service |
+| 1 | 1.9 | Postman requests for the Billing service, error cases included |
+| 1 | 1.10 | README up to date; submit the GitHub link + `medibook-20-phase1.zip` |
+| 2 | 2.1 | `POST /api/billing/quote`, `POST /api/billing/invoices` (409 if the appointment already has one), `GET /api/billing/invoices/{appointment_id}`, `PUT .../cancel`; the 6-step calculation with `Decimal`, rounded to 2 decimals; totals checked against 148.00 and 215.00 EGP |
+| 2 | 2.5 | `book.jsp` + `QuoteServlet` (price breakdown + reason field) |
+| 2 | 2.6 | `confirmation.jsp` + `BookServlet` (appointment no., doctor, room, date, time, total as `148.00 EGP`, notification status) |
+| 2 | 2.7 | Postman requests for the Phase 2 Billing endpoints |
+| 2 | 2.8 | Submit the GitHub link + `medibook-20-phase2.zip` |
+| 3 | 3.2 | Billing answers clean 503s when Doctor or Patient is down |
+| 3 | 3.9 | Check the final README written by Eyad |
+| 3 | 3.11 | Submit the GitHub link + `medibook-20-phase3.zip` |
 
 ### Member 4 (Hatem Hussein Omar): Appointment Service
 
-| Phase | Tasks |
-|-------|-------|
-| 2 | `POST /api/appointments/book`, steps 1 to 8 of section 6.1 exactly |
-| 2 | `GET /api/appointments/{id}`, `GET /api/appointments?patient_id=` (newest first, 400 if missing) |
-| 3 | `PUT .../cancel` (6.2) and `PUT .../complete` (6.3) |
-| 3 | Compensation: if Billing fails, release the slot, set the appointment to CANCELLED, return 503. If Notification fails, still succeed with `"notification": "FAILED"` |
-| 3 | `GET /api/appointments?doctor_id=&date=` for F1 (date comes from the Doctor & Schedule Service) |
-| 3 | Lead the "stop one service" test: every service still answers with a clean 503 |
+| Phase | Task | What |
+|-------|------|------|
+| 1 | 1.6 | Create `services/appointment/` (`app.py`, `config.py`, `requirements.txt`) with `GET /health` + the one error format |
+| 1 | 1.9 | Postman request for `/health` |
+| 2 | 2.2 | `POST /api/appointments/book`, steps 1 to 8 of section 6.1 of the spec, including the failure handling of steps 6 and 7 |
+| 2 | 2.3 | `GET /api/appointments/{id}`, `GET /api/appointments?patient_id=` (newest first, 400 if missing) |
+| 2 | 2.7 | Postman requests for the Appointment service |
+| 3 | 3.1 | `PUT /api/appointments/{id}/cancel` (section 6.2) and `PUT /api/appointments/{id}/complete` (section 6.3) |
+| 3 | 3.2 | Compensation tested (Billing down: release slot, CANCELLED, 503; Notification down: `"notification": "FAILED"`); lead the "stop one service" test for the whole team |
+| 3 | 3.6 | F1: `GET /api/appointments?doctor_id=&date=` (the date comes from the Doctor & Schedule Service) |
+| 3 | 3.8 | F2 (optional): review Eyad's `reschedule` endpoint in the Appointment service |
+| 3 | 3.10 | Postman requests for the Phase 3 Appointment endpoints |
 
-### Member 5 (Eyad Tamer): Notification Service + F1 + F2 + README
+### Member 5 (Eyad Tamer): Notification Service + F1 page + F2 + final README
 
-| Phase | Tasks |
-|-------|-------|
-| 2 | `POST /api/notifications/send`: calls Appointment, Patient, Doctor & Schedule (doctor + slot), Billing (CONFIRMED only); prints EMAIL + SMS with `MediBook-20`; inserts 2 rows. `GET /api/notifications?patient_id=` |
-| 3 | F1: `doctor.jsp` + `DoctorDashboardServlet` (pick doctor + date, list with patient names, "Mark completed") |
-| 3 | F2 (optional, up to +5 bonus marks): `PUT /api/appointments/{id}/reschedule` in the Appointment Service (coordinate with Member 4) + Reschedule button on `my-appointments.jsp` (coordinate with Member 2) |
-| 3 | Final README (how to run, screenshots), the demo laptop with all 5 services, Tomcat and MySQL running |
+| Phase | Task | What |
+|-------|------|------|
+| 1 | 1.6 | Create `services/notification/` (`app.py`, `config.py`, `requirements.txt`) with `GET /health` + the one error format |
+| 1 | 1.9 | Postman requests for `/health` and the error handlers |
+| 2 | 2.4 | `POST /api/notifications/send`: calls Appointment, Patient, Doctor & Schedule (doctor + slot), Billing (CONFIRMED only); prints EMAIL + SMS with `MediBook-20`; inserts 2 rows. `GET /api/notifications?patient_id=` |
+| 2 | 2.7 | Postman requests for the Notification service |
+| 3 | 3.2 | Notification answers clean 503s when a service it calls is down |
+| 3 | 3.7 | F1: `doctor.jsp` + `DoctorDashboardServlet` (pick doctor + date, list with patient names, "Mark completed") |
+| 3 | 3.8 | F2 (optional, up to +5 bonus marks): `PUT /api/appointments/{id}/reschedule` in the Appointment service (with Hatem) + the button (with Abdelrahman) |
+| 3 | 3.9 | Final README (how to run, approach, screenshots) + the demo laptop with all 5 services, Tomcat and MySQL running |
+| 3 | 3.10 | Postman requests for the F2 endpoint (if built) |
 
 ### Everyone
 
@@ -150,7 +177,7 @@ postman/
 - Parameterized SQL only, `conn.commit()` after every INSERT/UPDATE
 - Money as numbers with 2 decimals, dates `YYYY-MM-DD`, times `HH:MM`
 - Convert `Decimal` with `float()`, `TIME` (timedelta) with `(datetime.min + t).strftime('%H:%M')`, `DATE` with `.isoformat()`
-- Add your Postman requests (one per endpoint, including error cases) and send them to Member 1
+- Add your Postman requests (one per endpoint, including error cases) in every phase and send them to Mohammed
 - Commit your own work from your own GitHub account
 
 ---
@@ -159,7 +186,7 @@ postman/
 
 | Phase | Work period | Deadline (11:59 PM) | Main load |
 |-------|------------|---------------------|-----------|
-| 1. Foundations | 22 Nov to 6 Dec | **Sun 2026-12-06** | Members 1, 2 (Members 3, 4, 5 start Phase 2 code now) |
+| 1. Foundations | 22 Nov to 6 Dec | **Sun 2026-12-06** | Members 1, 2 (Members 3, 4, 5: `/plans` and `/health`, then start Phase 2 code) |
 | 2. Booking | 7 to 14 Dec | **Mon 2026-12-14** | Members 3, 4, 5 |
 | 3. Full system | 15 to 18 Dec | **Fri 2026-12-18** (final) | Members 4, 5, 2 |
 | Discussion | 19 to 24 Dec | our slot | everyone |
@@ -176,15 +203,15 @@ Each phase builds on the one before. A task is **done** only when it works in Po
 
 | # | Task | Owner | Marks |
 |---|------|-------|-------|
-| 1.1 | `database/schema.sql` + `database/sample_data.sql` (5 doctors, 20 slots, 3 plans) and the `clinic_user` DB user | Mohammed | 3 |
+| 1.1 | `database/schema.sql` + `database/sample_data.sql` (5 doctors, 20 slots, 3 plans), foreign keys only inside one service, and the `clinic_user` DB user | Mohammed | 3 |
 | 1.2 | Doctor & Schedule Service: `GET /api/doctors?specialty=`, `GET /api/doctors/{id}`, `GET /api/doctors/{id}/slots?date=`, `GET /api/slots/{id}`, `PUT /api/slots/{id}/reserve` (atomic), `PUT /api/slots/{id}/release` | Mohammed | 6 |
 | 1.3 | Patient Service: `POST /register` (validation, hashed password, plan check through Billing), `POST /login`, `GET /api/patients/{id}`, `PUT /api/patients/{id}/visits` | Abdelrahman | 6 |
 | 1.4 | 3 test patients registered through the API: no insurance, BASIC, GOLD | Abdelrahman | (in 1.3) |
 | 1.5 | Billing `GET /api/billing/plans/{plan_code}` (Abdelrahman's `register` depends on it) | Yassin | |
-| 1.6 | `GET /health` + the one error format in **every** service (Appointment and Notification: `/health` only for now) | Each service owner | 2 |
+| 1.6 | `GET /health` + the one error format in **all 5** services (Hatem and Eyad create their service folders with `/health` only for now) | Mohammed, Abdelrahman, Yassin, Hatem, Eyad | 2 |
 | 1.7 | JSP project setup + shared HTTP helper class; `index.jsp` + `DoctorServlet`; `slots.jsp` + `SlotServlet` | Mohammed | 3 (shared) |
 | 1.8 | `register.jsp` + `RegisterServlet`; `login.jsp` + `LoginServlet`; session check (`AuthFilter`) | Abdelrahman | (in 1.7) |
-| 1.9 | Postman requests for every Phase 1 endpoint, error cases included | Each owner, merged by Mohammed | |
+| 1.9 | Postman requests for every Phase 1 endpoint, error cases included | Mohammed, Abdelrahman, Yassin, Hatem, Eyad | |
 | 1.10 | README up to date; submit GitHub link + `medibook-20-phase1.zip` | Yassin | |
 
 **Done when:** every Phase 1 endpoint answers correctly in Postman (with its errors), and in the browser a patient can **register, log in, browse doctors and see free slots**.
@@ -194,12 +221,12 @@ Each phase builds on the one before. A task is **done** only when it works in Po
 | # | Task | Owner | Marks |
 |---|------|-------|-------|
 | 2.1 | Billing: `POST /quote`, `POST /invoices` (409 on duplicate), `GET /invoices/{appointment_id}`, `PUT /invoices/{appointment_id}/cancel`; totals checked against 148.00 and 215.00 | Yassin | 11 |
-| 2.2 | Appointment: `POST /api/appointments/book` (steps 1 to 8 of section 6.1 of the spec) | Hatem | 12 |
+| 2.2 | Appointment: `POST /api/appointments/book` (steps 1 to 8 of section 6.1 of the spec, including the failure handling of steps 6 and 7) | Hatem | 12 |
 | 2.3 | Appointment: `GET /api/appointments/{id}`, `GET /api/appointments?patient_id=` (newest first, 400 if missing) | Hatem | (in 2.2) |
 | 2.4 | Notification: `POST /api/notifications/send` (calls Appointment, Patient, Doctor twice, Billing for CONFIRMED), console EMAIL + SMS with `MediBook-20`, 2 log rows; `GET /api/notifications?patient_id=` | Eyad | 9 |
 | 2.5 | `book.jsp` + `QuoteServlet` (price breakdown + reason field) | Yassin | 5 |
 | 2.6 | `confirmation.jsp` + `BookServlet` (appointment no., doctor, room, date, time, total as `148.00 EGP`, notification status) | Yassin | (in 2.5) |
-| 2.7 | Postman collection `postman/medibook-20.postman_collection.json`: one request per endpoint, error cases included | Mohammed (everyone sends theirs) | 3 |
+| 2.7 | Postman collection `postman/medibook-20.postman_collection.json`: one request per endpoint, error cases included | Yassin, Hatem, Eyad send theirs; Mohammed merges | 3 |
 | 2.8 | Submit GitHub link + `medibook-20-phase2.zip` | Yassin | |
 
 **Done when:** a logged-in patient books a slot **from the browser** and sees the correct price; the invoice and the 2 `notification_log` rows exist in MySQL; the EMAIL and SMS appear in the Notification console.
@@ -209,15 +236,16 @@ Each phase builds on the one before. A task is **done** only when it works in Po
 | # | Task | Owner | Marks |
 |---|------|-------|-------|
 | 3.1 | Appointment: `PUT /{id}/cancel` (section 6.2) and `PUT /{id}/complete` (section 6.3) | Hatem | 4 |
-| 3.2 | Compensation in `book` (Billing fails: release slot, cancel appointment, 503; Notification fails: `"notification": "FAILED"`) and clean 503s in every service when another one is down | Hatem leads, every owner checks their service | 5 |
+| 3.2 | Compensation in `book` (Billing fails: release slot, cancel appointment, 503; Notification fails: `"notification": "FAILED"`) and clean 503s in every service when another one is down | Hatem leads; Abdelrahman, Yassin, Eyad check their services | 5 |
 | 3.3 | Patient: `GET /api/patients/{id}/appointments` (profile + list from Appointment, 503 if down) | Abdelrahman | (in 3.4) |
 | 3.4 | `my-appointments.jsp` + `MyAppointmentsServlet` + `CancelServlet` | Abdelrahman | 4 |
 | 3.5 | `error.jsp` (friendly message from the service's `error.message`) | Mohammed | (in 3.4) |
 | 3.6 | F1: `GET /api/appointments?doctor_id=&date=` | Hatem | 4 |
 | 3.7 | F1: `doctor.jsp` + `DoctorDashboardServlet` with "Mark completed" | Eyad | (in 3.6) |
-| 3.8 | F2 (optional, up to +5 bonus): `PUT /api/appointments/{id}/reschedule` + Reschedule button | Eyad (with Hatem and Abdelrahman) | +5 |
+| 3.8 | F2 (optional, up to +5 bonus): `PUT /api/appointments/{id}/reschedule` + Reschedule button on `my-appointments.jsp` | Eyad (endpoint, with Hatem), Abdelrahman (button) | +5 |
 | 3.9 | Final README (how to run, approach, screenshots) + demo laptop ready | Eyad, checked by Yassin | 3 |
-| 3.10 | Submit GitHub link + `medibook-20-phase3.zip` | Yassin | |
+| 3.10 | Postman: add the requests for every Phase 3 endpoint | Abdelrahman, Hatem, Eyad send theirs; Mohammed merges | |
+| 3.11 | Submit GitHub link + `medibook-20-phase3.zip` | Yassin | |
 
 **Done when:** the whole system works end to end, including the doctor dashboard; **stop any one service and the rest still answer with clean 503 errors**; a cancelled slot can be booked again.
 
