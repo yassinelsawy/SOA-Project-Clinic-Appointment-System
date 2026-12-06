@@ -1,0 +1,4439 @@
+{
+  "info": {
+    "_postman_id": "f0a9c6c4-8c50-4f50-9b7b-4b10a0a6d2a1",
+    "name": "MediBook-20 All Services API Collection",
+    "description": "Unified Postman collection for all five MediBook-20 services (Phase 1). Contains the Doctor & Schedule, Patient and Billing collections, plus the health checks and the unified JSON error-handler tests (404 and 405) for the Appointment and Notification services. Collection-level tests check that every response is JSON and never contains password_hash. Appointment and Notification endpoint requests arrive in Phase 2. Run stateful folders in order and review manual-test notes before running dependency-outage cases.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Health Checks",
+      "description": "Health checks for all five services.",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{doctor_base_url}}/health",
+              "host": [
+                "{{doctor_base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Service is doctor and UP\", () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.service).to.eql(\"doctor\");",
+                  "    pm.expect(b.status).to.eql(\"UP\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Health check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Service is patient and UP\", () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.service).to.eql(\"patient\");",
+                  "    pm.expect(b.status).to.eql(\"UP\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{patient_base_url}}/health",
+              "host": [
+                "{{patient_base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Health check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Service is billing and UP\", () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.service).to.eql(\"billing\");",
+                  "    pm.expect(b.status).to.eql(\"UP\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{billing_base_url}}/health",
+              "host": [
+                "{{billing_base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Billing health check. Expects {\"service\": \"billing\", \"status\": \"UP\"}."
+          },
+          "response": []
+        },
+        {
+          "name": "Appointment health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{appointment_base_url}}/health",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is JSON', function () { pm.response.to.be.json; });",
+                  "pm.test('Correct service name and UP status',()=>{const b=pm.response.json();pm.expect(b.service).to.eql('appointment');pm.expect(b.status).to.eql('UP');});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Notification health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{notification_base_url}}/health",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Expected HTTP status', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Response is JSON', function () { pm.response.to.be.json; });",
+                  "pm.test('Correct service name and UP status',()=>{const b=pm.response.json();pm.expect(b.service).to.eql('notification');pm.expect(b.status).to.eql('UP');});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "01 - Doctor & Schedule Service",
+      "description": "Doctor and slot operations, including reservation/release and documented error cases.",
+      "item": [
+        {
+          "name": "1 Doctors",
+          "item": [
+            {
+              "name": "List all doctors",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/doctors",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "doctors"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Response is JSON\", () => pm.response.to.be.json);",
+                      "pm.test(\"Returns a doctor list\", () => {",
+                      "    const b = pm.response.json();",
+                      "    const doctors = Array.isArray(b) ? b : (b.doctors || b.data);",
+                      "    pm.expect(doctors).to.be.an(\"array\");",
+                      "    pm.expect(doctors.length).to.be.above(0);",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Filter doctors by specialty (ENT)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/doctors",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "doctors"
+                  ],
+                  "query": [
+                    {
+                      "key": "specialty",
+                      "value": "ENT"
+                    }
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"All returned doctors match ENT\", () => {",
+                      "    const b = pm.response.json();",
+                      "    const doctors = Array.isArray(b) ? b : (b.doctors || b.data);",
+                      "    pm.expect(doctors).to.be.an(\"array\");",
+                      "    doctors.forEach(d => pm.expect(d.specialty).to.eql(\"ENT\"));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get doctor by ID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/doctors/{{doctor_id}}",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "doctors",
+                    "{{doctor_id}}"
+                  ]
+                },
+                "description": "Uses doctor_id collection variable. Default value is 1."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Response is JSON\", () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Error - doctor not found (404)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/doctors/{{missing_doctor_id}}",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "doctors",
+                    "{{missing_doctor_id}}"
+                  ]
+                },
+                "description": "Uses a deliberately nonexistent doctor ID."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "description": "GET /api/doctors and GET /api/doctors/{doctor_id}."
+        },
+        {
+          "name": "2 Slots",
+          "item": [
+            {
+              "name": "Get available slots for doctor",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/doctors/{{doctor_id}}/slots",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "doctors",
+                    "{{doctor_id}}",
+                    "slots"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Returns available slots\", () => {",
+                      "    const b = pm.response.json();",
+                      "    const slots = Array.isArray(b) ? b : (b.slots || b.data);",
+                      "    pm.expect(slots).to.be.an(\"array\");",
+                      "    slots.forEach(s => pm.expect(s.status).to.eql(\"AVAILABLE\"));",
+                      "});",
+                      "pm.test(\"Slots are sorted by date and time\", () => {",
+                      "    const b = pm.response.json();",
+                      "    const slots = Array.isArray(b) ? b : (b.slots || b.data);",
+                      "    const keys = slots.map(s => `${s.slot_date} ${s.start_time}`);",
+                      "    pm.expect(keys).to.eql([...keys].sort());",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Filter available slots by date",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/doctors/{{doctor_id}}/slots",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "doctors",
+                    "{{doctor_id}}",
+                    "slots"
+                  ],
+                  "query": [
+                    {
+                      "key": "date",
+                      "value": "2026-12-27"
+                    }
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Every returned slot matches the requested date\", () => {",
+                      "    const b = pm.response.json();",
+                      "    const slots = Array.isArray(b) ? b : (b.slots || b.data);",
+                      "    pm.expect(slots).to.be.an(\"array\");",
+                      "    slots.forEach(s => pm.expect(String(s.slot_date).slice(0, 10)).to.eql(\"2026-12-27\"));",
+                      "    slots.forEach(s => pm.expect(s.status).to.eql(\"AVAILABLE\"));",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Error - slots for missing doctor (404)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/doctors/{{missing_doctor_id}}/slots",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "doctors",
+                    "{{missing_doctor_id}}",
+                    "slots"
+                  ]
+                },
+                "description": "The doctor ID does not exist."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Get slot by ID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/slots/{{slot_id}}",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "slots",
+                    "{{slot_id}}"
+                  ]
+                },
+                "description": "Uses slot_id collection variable. Default value is 4."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Response is JSON\", () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Error - slot not found (404)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/slots/{{missing_slot_id}}",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "slots",
+                    "{{missing_slot_id}}"
+                  ]
+                },
+                "description": "Uses a deliberately nonexistent slot ID."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "description": "GET /api/doctors/{doctor_id}/slots and GET /api/slots/{slot_id}."
+        },
+        {
+          "name": "3 Reserve and Release",
+          "item": [
+            {
+              "name": "Reserve slot",
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/slots/{{slot_id}}/reserve",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "slots",
+                    "{{slot_id}}",
+                    "reserve"
+                  ]
+                },
+                "description": "Run when slot_id refers to an AVAILABLE slot."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Response is JSON\", () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Verify slot is BOOKED",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/slots/{{slot_id}}",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "slots",
+                    "{{slot_id}}"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Slot status is BOOKED\", () => {",
+                      "    const b = pm.response.json();",
+                      "    const slot = b.slot || b.data || b;",
+                      "    pm.expect(slot.status).to.eql(\"BOOKED\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Error - reserve an already booked slot (409)",
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/slots/{{slot_id}}/reserve",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "slots",
+                    "{{slot_id}}",
+                    "reserve"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Error code SLOT_NOT_AVAILABLE\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"SLOT_NOT_AVAILABLE\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Release slot",
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/slots/{{slot_id}}/release",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "slots",
+                    "{{slot_id}}",
+                    "release"
+                  ]
+                },
+                "description": "Releases the slot reserved by the preceding request."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Response is JSON\", () => pm.response.to.be.json);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Verify slot is AVAILABLE",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/slots/{{slot_id}}",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "slots",
+                    "{{slot_id}}"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Slot status is AVAILABLE\", () => {",
+                      "    const b = pm.response.json();",
+                      "    const slot = b.slot || b.data || b;",
+                      "    pm.expect(slot.status).to.eql(\"AVAILABLE\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Error - release an already available slot (409)",
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/slots/{{slot_id}}/release",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "slots",
+                    "{{slot_id}}",
+                    "release"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Error code INVALID_STATUS\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"INVALID_STATUS\");",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Error - reserve missing slot (404)",
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/slots/{{missing_slot_id}}/reserve",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "slots",
+                    "{{missing_slot_id}}",
+                    "reserve"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Error - release missing slot (404)",
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/slots/{{missing_slot_id}}/release",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "slots",
+                    "{{missing_slot_id}}",
+                    "release"
+                  ]
+                }
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "description": "Stateful sequence: reserve, verify BOOKED, conflict, release, verify AVAILABLE, conflict. Run in order."
+        },
+        {
+          "name": "4 General errors",
+          "description": "Checks the unified JSON error format (never HTML).",
+          "item": [
+            {
+              "name": "Error - unknown route (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/api/doctors/does-not-exist/x",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "doctors",
+                    "does-not-exist",
+                    "x"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - method not allowed (405)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 405\", () => pm.response.to.have.status(405));",
+                      "pm.test(\"Standard error format with METHOD_NOT_ALLOWED\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"METHOD_NOT_ALLOWED\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{doctor_base_url}}/health",
+                  "host": [
+                    "{{doctor_base_url}}"
+                  ],
+                  "path": [
+                    "health"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Patient Service",
+      "description": "Patient registration, login, profile, visit updates, validation errors, and manual dependency checks.",
+      "item": [
+        {
+          "name": "1 Test Patients (run once)",
+          "item": [
+            {
+              "name": "Register - no insurance",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Created (201) or already exists (409)\", () =>",
+                      "    pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Sara Ali\",\n  \"email\": \"sara.none@medibook.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Register - BASIC",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Created (201) or already exists (409)\", () =>",
+                      "    pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Omar Hassan\",\n  \"email\": \"omar.basic@medibook.com\",\n  \"phone\": \"01112345678\",\n  \"password\": \"pass123\",\n  \"insurance_plan_code\": \"BASIC\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Register - GOLD",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Created (201) or already exists (409)\", () =>",
+                      "    pm.expect(pm.response.code).to.be.oneOf([201, 409]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Mona Adel\",\n  \"email\": \"mona.gold@medibook.com\",\n  \"phone\": \"01212345678\",\n  \"password\": \"pass123\",\n  \"insurance_plan_code\": \"GOLD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ],
+          "description": "The 3 test patients required by spec section 4. Needs Billing running. Rows can't be deleted, so re-running gives 409, which the test accepts."
+        },
+        {
+          "name": "2 Register",
+          "item": [
+            {
+              "name": "Error - no body",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - body not JSON",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "text/plain"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "hello",
+                  "options": {
+                    "raw": {
+                      "language": "text"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - missing name",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - empty name",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"   \",\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - name not a string",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": 123,\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - missing email",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"phone\": \"01012345678\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - email without @",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"sara.medibook.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - missing phone",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - phone 10 digits",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"phone\": \"0101234567\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - phone 12 digits",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"phone\": \"010123456789\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - phone not starting 01",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"phone\": \"02012345678\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - phone with letters",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"phone\": \"0101234567a\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - missing password",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"phone\": \"01012345678\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - password 5 chars",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"12345\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - unknown plan",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"pass123\",\n  \"insurance_plan_code\": \"XYZ\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                },
+                "description": "Needs Billing running (it answers 404 for XYZ)."
+              },
+              "response": []
+            },
+            {
+              "name": "Error - duplicate email",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Code EMAIL_EXISTS\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"EMAIL_EXISTS\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"mona.gold@medibook.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                },
+                "description": "Needs folder 1 run first. The IntegrityError 1062 path in app.py covers two simultaneous registers and returns the same 409; Postman can't create that race."
+              },
+              "response": []
+            },
+            {
+              "name": "Success - no plan",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"Profile has exactly the six spec fields\", () =>",
+                      "    pm.expect(pm.response.json()).to.have.all.keys(",
+                      "        \"patient_id\", \"name\", \"email\", \"phone\",",
+                      "        \"insurance_plan_code\", \"completed_visits\"));",
+                      "pm.test(\"No insurance stored as null\", () =>",
+                      "    pm.expect(pm.response.json().insurance_plan_code).to.eql(null));",
+                      "// Save the new id for folders 4 and 5",
+                      "pm.collectionVariables.set(\"patient_id\", pm.response.json().patient_id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Success - with GOLD plan",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"Profile has exactly the six spec fields\", () =>",
+                      "    pm.expect(pm.response.json()).to.have.all.keys(",
+                      "        \"patient_id\", \"name\", \"email\", \"phone\",",
+                      "        \"insurance_plan_code\", \"completed_visits\"));",
+                      "pm.test(\"Plan is GOLD\", () =>",
+                      "    pm.expect(pm.response.json().insurance_plan_code).to.eql(\"GOLD\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"pass123\",\n  \"insurance_plan_code\": \"GOLD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - Billing down (manual)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 503\", () => pm.response.to.have.status(503));",
+                      "pm.test(\"Code SERVICE_UNAVAILABLE\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"SERVICE_UNAVAILABLE\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"pass123\",\n  \"insurance_plan_code\": \"GOLD\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                },
+                "description": "MANUAL: stop the Billing Service (port 5003) first, send, then start it again."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "3 Login",
+          "item": [
+            {
+              "name": "Success",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Returns exactly patient_id and name\", () =>",
+                      "    pm.expect(pm.response.json()).to.have.all.keys(\"patient_id\", \"name\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"mona.gold@medibook.com\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/login",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "login"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - wrong password",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"Code INVALID_CREDENTIALS\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"INVALID_CREDENTIALS\"));",
+                      "// Save the message to compare with \"unknown email\"",
+                      "pm.collectionVariables.set(\"login_401_message\", pm.response.json().error.message);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"mona.gold@medibook.com\",\n  \"password\": \"wrong999\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/login",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "login"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - unknown email",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"Code INVALID_CREDENTIALS\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"INVALID_CREDENTIALS\"));",
+                      "pm.test(\"Same message as wrong password\", () =>",
+                      "    pm.expect(pm.response.json().error.message)",
+                      "      .to.eql(pm.collectionVariables.get(\"login_401_message\")));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"nobody@medibook.com\",\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/login",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "login"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - missing email",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"password\": \"pass123\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/login",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "login"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - missing password",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"mona.gold@medibook.com\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/login",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "login"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - no body",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Code VALIDATION_ERROR\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"VALIDATION_ERROR\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/login",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "login"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ],
+          "description": "Needs folder 1 run first (uses mona.gold@medibook.com / pass123)."
+        },
+        {
+          "name": "4 Profile",
+          "item": [
+            {
+              "name": "Success",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Profile has exactly the six spec fields\", () =>",
+                      "    pm.expect(pm.response.json()).to.have.all.keys(",
+                      "        \"patient_id\", \"name\", \"email\", \"phone\",",
+                      "        \"insurance_plan_code\", \"completed_visits\"));",
+                      "// Save the count so folder 5 can check the +1",
+                      "pm.collectionVariables.set(\"visits_before\", pm.response.json().completed_visits);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/{{patient_id}}",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "{{patient_id}}"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - not found",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Code NOT_FOUND\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"NOT_FOUND\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/999999",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "999999"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - id not a number",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/abc",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "abc"
+                  ]
+                },
+                "description": "<int:patient_id> doesn't match 'abc', so Flask's 404 handler answers (JSON)."
+              },
+              "response": []
+            }
+          ],
+          "description": "Uses {{patient_id}} saved by 2 Register > Success - no plan."
+        },
+        {
+          "name": "5 Visits",
+          "item": [
+            {
+              "name": "Success - adds 1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"completed_visits went up by exactly 1\", () => {",
+                      "    const before = Number(pm.collectionVariables.get(\"visits_before\"));",
+                      "    pm.expect(pm.response.json().completed_visits).to.eql(before + 1);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/{{patient_id}}/visits",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "{{patient_id}}",
+                    "visits"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - not found",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Code NOT_FOUND\", () =>",
+                      "    pm.expect(pm.response.json().error.code).to.eql(\"NOT_FOUND\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/999999/visits",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "999999",
+                    "visits"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ],
+          "description": "Run after folder 4, which saves visits_before."
+        },
+        {
+          "name": "6 General errors",
+          "item": [
+            {
+              "name": "Error - unknown route",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{patient_base_url}}/api/abc",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "abc"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - wrong method on register",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 405\", () => pm.response.to.have.status(405));",
+                      "pm.test(\"Standard error format with METHOD_NOT_ALLOWED\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"METHOD_NOT_ALLOWED\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/register",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "register"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - wrong method on visits",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 405\", () => pm.response.to.have.status(405));",
+                      "pm.test(\"Standard error format with METHOD_NOT_ALLOWED\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"METHOD_NOT_ALLOWED\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/1/visits",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "1",
+                    "visits"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - database down (manual)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Server error status (5xx)\", () =>",
+                      "    pm.expect(pm.response.code).to.be.within(500, 599));",
+                      "pm.test(\"Has error.code\", () =>",
+                      "    pm.expect(pm.response.json().error).to.have.property(\"code\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{patient_base_url}}/api/patients/{{patient_id}}",
+                  "host": [
+                    "{{patient_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "patients",
+                    "{{patient_id}}"
+                  ]
+                },
+                "description": "MANUAL: stop MySQL80 in services.msc, send, then start it again. Checks the JSON database-error handler (status depends on app.py)."
+              },
+              "response": []
+            }
+          ],
+          "description": "Checks the JSON error handlers (ground rule 3): never an HTML page."
+        }
+      ]
+    },
+    {
+      "name": "03 - Billing Service",
+      "description": "Billing plans, quote calculations, invoices, price checks, and documented error cases.",
+      "item": [
+        {
+          "name": "1 Plans (Phase 1)",
+          "item": [
+            {
+              "name": "Success - BASIC",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Plan BASIC with numeric coverage fields\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.plan_code).to.eql(\"BASIC\");",
+                      "    pm.expect(b.plan_name).to.be.a(\"string\");",
+                      "    pm.expect(b.coverage_percent).to.be.a(\"number\");",
+                      "    pm.expect(b.max_coverage).to.be.a(\"number\");",
+                      "    pm.expect(b.coverage_percent).to.eql(50);",
+                      "    pm.expect(b.max_coverage).to.eql(200);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/plans/BASIC",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "plans",
+                    "BASIC"
+                  ]
+                },
+                "description": "Get the BASIC plan: 50% coverage, capped at 200.00 EGP. coverage_percent and max_coverage must be numbers, not strings."
+              },
+              "response": []
+            },
+            {
+              "name": "Success - GOLD",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Plan GOLD with numeric coverage fields\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.plan_code).to.eql(\"GOLD\");",
+                      "    pm.expect(b.plan_name).to.be.a(\"string\");",
+                      "    pm.expect(b.coverage_percent).to.be.a(\"number\");",
+                      "    pm.expect(b.max_coverage).to.be.a(\"number\");",
+                      "    pm.expect(b.coverage_percent).to.eql(80);",
+                      "    pm.expect(b.max_coverage).to.eql(500);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/plans/GOLD",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "plans",
+                    "GOLD"
+                  ]
+                },
+                "description": "Get the GOLD plan: 80% coverage, capped at 500.00 EGP. coverage_percent and max_coverage must be numbers, not strings."
+              },
+              "response": []
+            },
+            {
+              "name": "Success - STAFF",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Plan STAFF with numeric coverage fields\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.plan_code).to.eql(\"STAFF\");",
+                      "    pm.expect(b.plan_name).to.be.a(\"string\");",
+                      "    pm.expect(b.coverage_percent).to.be.a(\"number\");",
+                      "    pm.expect(b.max_coverage).to.be.a(\"number\");",
+                      "    pm.expect(b.coverage_percent).to.eql(100);",
+                      "    pm.expect(b.max_coverage).to.eql(300);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/plans/STAFF",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "plans",
+                    "STAFF"
+                  ]
+                },
+                "description": "Get the STAFF plan: 100% coverage, capped at 300.00 EGP. coverage_percent and max_coverage must be numbers, not strings."
+              },
+              "response": []
+            },
+            {
+              "name": "Error - unknown plan",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/plans/XYZ",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "plans",
+                    "XYZ"
+                  ]
+                },
+                "description": "Plan code that does not exist. Expects 404 NOT_FOUND."
+              },
+              "response": []
+            }
+          ],
+          "description": "GET /api/billing/plans/{plan_code}. Reads the insurance_plans table."
+        },
+        {
+          "name": "2 Quote (Phase 2)",
+          "item": [
+            {
+              "name": "Success - quote",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Has all 8 quote fields\", () => {",
+                      "    const b = pm.response.json();",
+                      "    [\"patient_id\", \"doctor_id\", \"consultation_fee\", \"loyalty_discount\", \"insurance_plan\", \"insurance_covered\", \"booking_fee\", \"total\"].forEach(f => pm.expect(b).to.have.property(f));",
+                      "});",
+                      "pm.test(\"booking_fee is 40 (20 + T, T = 20)\", () =>",
+                      "    pm.expect(pm.response.json().booking_fee).to.eql(40));",
+                      "pm.test(\"Echoes patient_id and doctor_id\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.patient_id).to.eql(Number(pm.collectionVariables.get(\"patient_id\")));",
+                      "    pm.expect(b.doctor_id).to.eql(Number(pm.collectionVariables.get(\"doctor_id\")));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "Price quote for {{patient_id}} with {{doctor_id}}. Needs Doctor (5002) and Patient (5004) services running. Checks the 8 fields and booking_fee = 40.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": {{patient_id}},\n  \"doctor_id\": {{doctor_id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - no body",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error format with VALIDATION_ERROR\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"VALIDATION_ERROR\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "No request body at all. Expects 400 VALIDATION_ERROR."
+              },
+              "response": []
+            },
+            {
+              "name": "Error - body not JSON",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error format with VALIDATION_ERROR\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"VALIDATION_ERROR\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "text/plain"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "Plain text body instead of JSON. Expects 400 VALIDATION_ERROR.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "hello",
+                  "options": {
+                    "raw": {
+                      "language": "text"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - missing patient_id",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error format with VALIDATION_ERROR\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"VALIDATION_ERROR\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "Body without patient_id. Expects 400 VALIDATION_ERROR.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"doctor_id\": {{doctor_id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - missing doctor_id",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error format with VALIDATION_ERROR\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"VALIDATION_ERROR\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "Body without doctor_id. Expects 400 VALIDATION_ERROR.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": {{patient_id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - patient_id 0",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error format with VALIDATION_ERROR\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"VALIDATION_ERROR\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "patient_id = 0. Zero is not a positive integer. Expects 400 VALIDATION_ERROR.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": 0,\n  \"doctor_id\": {{doctor_id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - patient_id -3",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error format with VALIDATION_ERROR\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"VALIDATION_ERROR\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "patient_id = -3. Negative number is not a positive integer. Expects 400 VALIDATION_ERROR.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": -3,\n  \"doctor_id\": {{doctor_id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - patient_id \"abc\"",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error format with VALIDATION_ERROR\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"VALIDATION_ERROR\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "patient_id = \"abc\". A string is rejected (no type conversion). Expects 400 VALIDATION_ERROR.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": \"abc\",\n  \"doctor_id\": {{doctor_id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - patient_id 2.5",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error format with VALIDATION_ERROR\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"VALIDATION_ERROR\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "patient_id = 2.5. A decimal number is not an integer. Expects 400 VALIDATION_ERROR.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": 2.5,\n  \"doctor_id\": {{doctor_id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - patient_id true",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error format with VALIDATION_ERROR\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"VALIDATION_ERROR\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "patient_id = true. A boolean is rejected even though Python treats True as 1. Expects 400 VALIDATION_ERROR.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": true,\n  \"doctor_id\": {{doctor_id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - doctor not found",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "doctor_id = 9999 does not exist in the Doctor Service. Expects 404 NOT_FOUND. Doctor service must be running.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": {{patient_id}},\n  \"doctor_id\": 9999\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - patient not found",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "patient_id = 9999 does not exist in the Patient Service. Expects 404 NOT_FOUND. Doctor and Patient services must be running.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": 9999,\n  \"doctor_id\": {{doctor_id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - Doctor service down (manual)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 503\", () => pm.response.to.have.status(503));",
+                      "pm.test(\"Standard error format with SERVICE_UNAVAILABLE\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"SERVICE_UNAVAILABLE\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "MANUAL: stop the Doctor service (port 5002) before sending, then start it again. Expects 503 SERVICE_UNAVAILABLE. Untick this request in the Runner.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": {{patient_id}},\n  \"doctor_id\": {{doctor_id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ],
+          "description": "POST /api/billing/quote. Calls the Doctor Service (fee) and Patient Service (plan + visits). Nothing is saved."
+        },
+        {
+          "name": "3 Invoices (Phase 2)",
+          "item": [
+            {
+              "name": "Success - create invoice",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"Invoice ISSUED for this appointment\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.status).to.eql(\"ISSUED\");",
+                      "    pm.expect(b.appointment_id).to.eql(Number(pm.collectionVariables.get(\"appointment_id\")));",
+                      "    pm.expect(b.booking_fee).to.eql(40);",
+                      "    pm.expect(b.total).to.be.a(\"number\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/invoices",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices"
+                  ]
+                },
+                "description": "Create the invoice for {{appointment_id}}. Needs Doctor and Patient services running and no existing invoice for this appointment. Expects 201 with status ISSUED.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"appointment_id\": {{appointment_id}},\n  \"patient_id\": {{patient_id}},\n  \"doctor_id\": {{doctor_id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - invoice already exists",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Standard error format with INVOICE_EXISTS\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"INVOICE_EXISTS\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/invoices",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices"
+                  ]
+                },
+                "description": "Same request again: this appointment already has an invoice. Expects 409 INVOICE_EXISTS.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"appointment_id\": {{appointment_id}},\n  \"patient_id\": {{patient_id}},\n  \"doctor_id\": {{doctor_id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - missing appointment_id",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error format with VALIDATION_ERROR\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"VALIDATION_ERROR\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/invoices",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices"
+                  ]
+                },
+                "description": "Body without appointment_id. Expects 400 VALIDATION_ERROR.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": {{patient_id}},\n  \"doctor_id\": {{doctor_id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - appointment_id 0",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"Standard error format with VALIDATION_ERROR\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"VALIDATION_ERROR\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/invoices",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices"
+                  ]
+                },
+                "description": "appointment_id = 0 is not a positive integer. Expects 400 VALIDATION_ERROR.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"appointment_id\": 0,\n  \"patient_id\": {{patient_id}},\n  \"doctor_id\": {{doctor_id}}\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Success - get invoice",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Returns the invoice for this appointment\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.appointment_id).to.eql(Number(pm.collectionVariables.get(\"appointment_id\")));",
+                      "    pm.expect(b.status).to.eql(\"ISSUED\");",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/invoices/{{appointment_id}}",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices",
+                    "{{appointment_id}}"
+                  ]
+                },
+                "description": "Get the invoice created above. Expects 200."
+              },
+              "response": []
+            },
+            {
+              "name": "Error - invoice not found",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/invoices/999999",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices",
+                    "999999"
+                  ]
+                },
+                "description": "No invoice for appointment 999999. Expects 404 NOT_FOUND."
+              },
+              "response": []
+            },
+            {
+              "name": "Success - cancel invoice",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"Invoice is CANCELLED\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.status).to.eql(\"CANCELLED\");",
+                      "    pm.expect(b.appointment_id).to.eql(Number(pm.collectionVariables.get(\"appointment_id\")));",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/invoices/{{appointment_id}}/cancel",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices",
+                    "{{appointment_id}}",
+                    "cancel"
+                  ]
+                },
+                "description": "Cancel the invoice created above. Expects 200 with status CANCELLED."
+              },
+              "response": []
+            },
+            {
+              "name": "Error - cancel again",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"Standard error format with INVALID_STATUS\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"INVALID_STATUS\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/invoices/{{appointment_id}}/cancel",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices",
+                    "{{appointment_id}}",
+                    "cancel"
+                  ]
+                },
+                "description": "Cancel the same invoice a second time. Expects 409 INVALID_STATUS."
+              },
+              "response": []
+            },
+            {
+              "name": "Error - cancel not found",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/invoices/999999/cancel",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "invoices",
+                    "999999",
+                    "cancel"
+                  ]
+                },
+                "description": "No invoice for appointment 999999. Expects 404 NOT_FOUND."
+              },
+              "response": []
+            }
+          ],
+          "description": "Run in order: create -> duplicate -> validation -> get -> cancel -> cancel again. Needs a fresh {{appointment_id}} with no invoice yet (change the variable or delete the row before re-running)."
+        },
+        {
+          "name": "4 Price checks (T = 20)",
+          "item": [
+            {
+              "name": "Success - Mona GOLD 5 visits",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total is exactly 148.00\", () =>",
+                      "    pm.expect(pm.response.json().total).to.eql(148));",
+                      "pm.test(\"Price breakdown\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.consultation_fee).to.eql(600);",
+                      "    pm.expect(b.loyalty_discount).to.eql(60);",
+                      "    pm.expect(b.insurance_plan).to.eql(\"GOLD\");",
+                      "    pm.expect(b.insurance_covered).to.eql(432);",
+                      "    pm.expect(b.booking_fee).to.eql(40);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "Dr. Mona Khaled (doctor 1, fee 600), patient with plan GOLD and 5 completed visits. Setup: register a matching patient (with Patient Service visits added if needed) and set the collection variable {{patient_gold_5}} to its id. Expected total 148.00 EGP (600 - 60 discount = 540; GOLD 80% = 432 (under cap 500); 540 - 432 + 40 = 148.00).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": {{patient_gold_5}},\n  \"doctor_id\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Success - Hany BASIC 0 visits",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total is exactly 215.00\", () =>",
+                      "    pm.expect(pm.response.json().total).to.eql(215));",
+                      "pm.test(\"Price breakdown\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.consultation_fee).to.eql(350);",
+                      "    pm.expect(b.loyalty_discount).to.eql(0);",
+                      "    pm.expect(b.insurance_plan).to.eql(\"BASIC\");",
+                      "    pm.expect(b.insurance_covered).to.eql(175);",
+                      "    pm.expect(b.booking_fee).to.eql(40);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "Dr. Hany Fawzy (doctor 2, fee 350), patient with plan BASIC and 0 completed visits. Setup: register a matching patient (with Patient Service visits added if needed) and set the collection variable {{patient_basic_0}} to its id. Expected total 215.00 EGP (No discount; BASIC 50% = 175 (under cap 200); 350 - 175 + 40 = 215.00).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": {{patient_basic_0}},\n  \"doctor_id\": 2\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Success - Mona BASIC 0 visits (cap)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total is exactly 440.00\", () =>",
+                      "    pm.expect(pm.response.json().total).to.eql(440));",
+                      "pm.test(\"Price breakdown\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.consultation_fee).to.eql(600);",
+                      "    pm.expect(b.loyalty_discount).to.eql(0);",
+                      "    pm.expect(b.insurance_plan).to.eql(\"BASIC\");",
+                      "    pm.expect(b.insurance_covered).to.eql(200);",
+                      "    pm.expect(b.booking_fee).to.eql(40);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "Dr. Mona Khaled (doctor 1, fee 600), patient with plan BASIC and 0 completed visits. Setup: register a matching patient (with Patient Service visits added if needed) and set the collection variable {{patient_basic_cap}} to its id. Expected total 440.00 EGP (No discount; BASIC 50% = 300, capped at 200; 600 - 200 + 40 = 440.00).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": {{patient_basic_cap}},\n  \"doctor_id\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Success - Mona STAFF 0 visits (cap)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total is exactly 340.00\", () =>",
+                      "    pm.expect(pm.response.json().total).to.eql(340));",
+                      "pm.test(\"Price breakdown\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.consultation_fee).to.eql(600);",
+                      "    pm.expect(b.loyalty_discount).to.eql(0);",
+                      "    pm.expect(b.insurance_plan).to.eql(\"STAFF\");",
+                      "    pm.expect(b.insurance_covered).to.eql(300);",
+                      "    pm.expect(b.booking_fee).to.eql(40);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "Dr. Mona Khaled (doctor 1, fee 600), patient with plan STAFF and 0 completed visits. Setup: register a matching patient (with Patient Service visits added if needed) and set the collection variable {{patient_staff_cap}} to its id. Expected total 340.00 EGP (No discount; STAFF 100% = 600, capped at 300; 600 - 300 + 40 = 340.00).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": {{patient_staff_cap}},\n  \"doctor_id\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Success - Laila no plan 0 visits",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total is exactly 290.00\", () =>",
+                      "    pm.expect(pm.response.json().total).to.eql(290));",
+                      "pm.test(\"Price breakdown\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.consultation_fee).to.eql(250);",
+                      "    pm.expect(b.loyalty_discount).to.eql(0);",
+                      "    pm.expect(b.insurance_plan).to.eql(null);",
+                      "    pm.expect(b.insurance_covered).to.eql(0);",
+                      "    pm.expect(b.booking_fee).to.eql(40);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "Dr. Laila Samir (doctor 5, fee 250), patient with no insurance plan and 0 completed visits. Setup: register a matching patient (with Patient Service visits added if needed) and set the collection variable {{patient_none_0}} to its id. Expected total 290.00 EGP (No discount, no insurance; 250 + 40 = 290.00).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": {{patient_none_0}},\n  \"doctor_id\": 5\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Success - Mona GOLD 4 visits (no discount)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total is exactly 160.00\", () =>",
+                      "    pm.expect(pm.response.json().total).to.eql(160));",
+                      "pm.test(\"Price breakdown\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.consultation_fee).to.eql(600);",
+                      "    pm.expect(b.loyalty_discount).to.eql(0);",
+                      "    pm.expect(b.insurance_plan).to.eql(\"GOLD\");",
+                      "    pm.expect(b.insurance_covered).to.eql(480);",
+                      "    pm.expect(b.booking_fee).to.eql(40);",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/quote",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "quote"
+                  ]
+                },
+                "description": "Dr. Mona Khaled (doctor 1, fee 600), patient with plan GOLD and 4 completed visits. Setup: register a matching patient (with Patient Service visits added if needed) and set the collection variable {{patient_gold_4}} to its id. Expected total 160.00 EGP (4 visits is below the threshold of 5, so no discount; GOLD 80% = 480 (under cap 500); 600 - 480 + 40 = 160.00).",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"patient_id\": {{patient_gold_4}},\n  \"doctor_id\": 1\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "response": []
+            }
+          ],
+          "description": "Booking fee 40.00, loyalty 10% from 5 completed visits. Register the matching patients first and set the patient_* collection variables. Needs Doctor and Patient services running."
+        },
+        {
+          "name": "5 General errors",
+          "item": [
+            {
+              "name": "Error - unknown route",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/nope",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "nope"
+                  ]
+                },
+                "description": "Route that does not exist. Expects 404 NOT_FOUND."
+              },
+              "response": []
+            },
+            {
+              "name": "Error - wrong method on plans (Phase 1)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 405\", () => pm.response.to.have.status(405));",
+                      "pm.test(\"Standard error format with METHOD_NOT_ALLOWED\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"METHOD_NOT_ALLOWED\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{billing_base_url}}/api/billing/plans/BASIC",
+                  "host": [
+                    "{{billing_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "billing",
+                    "plans",
+                    "BASIC"
+                  ]
+                },
+                "description": "GET on a POST-only route. Expects 405 METHOD_NOT_ALLOWED."
+              },
+              "response": []
+            }
+          ],
+          "description": "JSON error handlers: never an HTML page."
+        }
+      ]
+    },
+    {
+      "name": "04 - Appointment Service",
+      "item": [
+        {
+          "name": "1 Error Handlers",
+          "description": "Checks the unified JSON error format (never HTML).",
+          "item": [
+            {
+              "name": "Error - unknown route (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{appointment_base_url}}/api/appointments/does-not-exist",
+                  "host": [
+                    "{{appointment_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "appointments",
+                    "does-not-exist"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - method not allowed (405)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 405\", () => pm.response.to.have.status(405));",
+                      "pm.test(\"Standard error format with METHOD_NOT_ALLOWED\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"METHOD_NOT_ALLOWED\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{appointment_base_url}}/health",
+                  "host": [
+                    "{{appointment_base_url}}"
+                  ],
+                  "path": [
+                    "health"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Notification Service",
+      "item": [
+        {
+          "name": "1 Error Handlers",
+          "description": "Checks the unified JSON error format (never HTML).",
+          "item": [
+            {
+              "name": "Error - unknown route (404)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{notification_base_url}}/api/notifications/does-not-exist",
+                  "host": [
+                    "{{notification_base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "notifications",
+                    "does-not-exist"
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "Error - method not allowed (405)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"Status 405\", () => pm.response.to.have.status(405));",
+                      "pm.test(\"Standard error format with METHOD_NOT_ALLOWED\", () => {",
+                      "    const b = pm.response.json();",
+                      "    pm.expect(b.error).to.be.an(\"object\");",
+                      "    pm.expect(b.error.code).to.eql(\"METHOD_NOT_ALLOWED\");",
+                      "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                      "});"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{notification_base_url}}/health",
+                  "host": [
+                    "{{notification_base_url}}"
+                  ],
+                  "path": [
+                    "health"
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "doctor_base_url",
+      "value": "http://localhost:5002",
+      "type": "string"
+    },
+    {
+      "key": "patient_base_url",
+      "value": "http://localhost:5004",
+      "type": "string"
+    },
+    {
+      "key": "billing_base_url",
+      "value": "http://localhost:5003",
+      "type": "string"
+    },
+    {
+      "key": "appointment_base_url",
+      "value": "http://localhost:5001",
+      "type": "string"
+    },
+    {
+      "key": "notification_base_url",
+      "value": "http://localhost:5005",
+      "type": "string"
+    },
+    {
+      "key": "doctor_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "missing_doctor_id",
+      "value": "999999",
+      "type": "string"
+    },
+    {
+      "key": "slot_id",
+      "value": "4",
+      "type": "string"
+    },
+    {
+      "key": "missing_slot_id",
+      "value": "999999",
+      "type": "string"
+    },
+    {
+      "key": "patient_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "visits_before",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "login_401_message",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "appointment_id",
+      "value": "1001",
+      "type": "string"
+    },
+    {
+      "key": "patient_gold_5",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "patient_basic_0",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "patient_basic_cap",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "patient_staff_cap",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "patient_none_0",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "patient_gold_4",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Runs after EVERY request in this collection (ground rules 2 and 8)",
+          "pm.test(\"Response is JSON\", () => pm.response.to.be.json);",
+          "pm.test(\"No password_hash in response\", () =>",
+          "    pm.expect(pm.response.text()).to.not.include(\"password_hash\"));"
+        ]
+      }
+    }
+  ]
+}
