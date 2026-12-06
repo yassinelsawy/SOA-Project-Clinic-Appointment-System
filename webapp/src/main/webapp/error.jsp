@@ -12,7 +12,7 @@
 
     <meta charset="UTF-8">
 
-    <title>MediBook-20 | Error</title>
+    <title><c:out value="${clinicName}" /> | Error</title>
 
     <style>
 

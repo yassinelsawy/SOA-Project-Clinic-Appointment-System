@@ -12,7 +12,7 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>MediBook-20 | Register</title>
+    <title><c:out value="${clinicName}" /> | Register</title>
 
     <style>
 
@@ -111,7 +111,7 @@
 
 <header>
 
-    <h1>MediBook-20</h1>
+    <h1><c:out value="${clinicName}" /></h1>
 
     <p>Create your account to book appointments.</p>
 
