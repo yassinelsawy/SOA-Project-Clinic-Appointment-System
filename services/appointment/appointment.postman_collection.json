@@ -1,0 +1,140 @@
+{
+  "info": {
+    "name": "MediBook-20 Appointment Service",
+    "description": "Appointment Service (port 5001) Phase 1 tests: /health (success) and unified JSON error handlers (error cases).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 Health",
+      "item": [
+        {
+          "name": "Health check (success)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Service is appointment and UP\", () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.service).to.eql(\"appointment\");",
+                  "    pm.expect(b.status).to.eql(\"UP\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{appointment_url}}/health",
+              "host": [
+                "{{appointment_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1 Error Handlers",
+      "description": "Checks the unified JSON error format (never HTML).",
+      "item": [
+        {
+          "name": "Error - unknown route (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Standard error format with NOT_FOUND\", () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.error).to.be.an(\"object\");",
+                  "    pm.expect(b.error.code).to.eql(\"NOT_FOUND\");",
+                  "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{appointment_url}}/api/appointments/does-not-exist",
+              "host": [
+                "{{appointment_url}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "does-not-exist"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Error - method not allowed (405)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"Standard error format with METHOD_NOT_ALLOWED\", () => {",
+                  "    const b = pm.response.json();",
+                  "    pm.expect(b.error).to.be.an(\"object\");",
+                  "    pm.expect(b.error.code).to.eql(\"METHOD_NOT_ALLOWED\");",
+                  "    pm.expect(b.error.message).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{appointment_url}}/health",
+              "host": [
+                "{{appointment_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"Response is JSON\", () => pm.response.to.be.json);"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "appointment_url",
+      "value": "http://localhost:5001"
+    }
+  ]
+}
