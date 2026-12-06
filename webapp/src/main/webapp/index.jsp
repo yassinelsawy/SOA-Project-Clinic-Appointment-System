@@ -17,7 +17,7 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>MediBook-20 | Doctors</title>
+    <title><c:out value="${clinicName}" /> | Doctors</title>
 
     <style>
 
@@ -147,7 +147,7 @@
 
 <header>
 
-    <h1>MediBook-20</h1>
+    <h1><c:out value="${clinicName}" /></h1>
 
     <p>Find your doctor and explore available appointments.</p>
 

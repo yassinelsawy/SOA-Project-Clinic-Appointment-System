@@ -1,5 +1,7 @@
 package com.medibook.filter;
 
+import com.medibook.config.AppConfig;
+
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -31,6 +33,7 @@ public class AuthFilter implements Filter {
 
         HttpServletRequest request = (HttpServletRequest) req;
         HttpServletResponse response = (HttpServletResponse) res;
+        request.setAttribute("clinicName", AppConfig.getClinicName());
 
         // For "/medibook/login" this gives "/login"
         String path = request.getRequestURI()
