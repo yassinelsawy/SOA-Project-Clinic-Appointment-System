@@ -124,7 +124,7 @@ def register():
     password = data["password"]
     plan = data.get("insurance_plan_code")
     if plan is not None:
-        plan = plan.strip()
+        plan = plan.strip().upper()
     if not plan:  # missing, null or "" all mean "no insurance" -> stored as NULL
         plan = None
 
