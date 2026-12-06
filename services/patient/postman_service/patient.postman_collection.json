@@ -1016,6 +1016,52 @@
           "response": []
         },
         {
+          "name": "Success - lowercase plan is stored upper case",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Plan is stored as GOLD\", () =>",
+                  "    pm.expect(pm.response.json().insurance_plan_code).to.eql(\"GOLD\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"lower.{{$timestamp}}@medibook.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"pass123\",\n  \"insurance_plan_code\": \"gold\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{patient_url}}/api/patients/register",
+              "host": [
+                "{{patient_url}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Error - Billing down (manual)",
           "event": [
             {
