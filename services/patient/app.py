@@ -238,7 +238,7 @@ def handle_service_unavailable(e):
 
 @app.errorhandler(mysql.connector.Error)
 def handle_db_error(e):
-    return error("DATABASE_ERROR", "A database error occurred", 500)
+    return error("SERVICE_UNAVAILABLE", "The Patient database is temporarily unavailable", 503)
 
 
 @app.errorhandler(404)
