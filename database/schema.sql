@@ -41,10 +41,7 @@ CREATE TABLE IF NOT EXISTS appointments (
     reason VARCHAR(255),
     status ENUM('CONFIRMED','CANCELLED','COMPLETED') NOT NULL DEFAULT 'CONFIRMED',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    FOREIGN KEY (patient_id) REFERENCES patients(patient_id),
-    FOREIGN KEY (doctor_id) REFERENCES doctors(doctor_id),
-    FOREIGN KEY (slot_id) REFERENCES slots(slot_id)
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
 -- Billing Service
@@ -65,9 +62,7 @@ CREATE TABLE IF NOT EXISTS invoices (
     booking_fee DECIMAL(10,2) NOT NULL,
     total DECIMAL(10,2) NOT NULL,
     status ENUM('ISSUED','CANCELLED') NOT NULL DEFAULT 'ISSUED',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (appointment_id) REFERENCES appointments(appointment_id),
-    FOREIGN KEY (patient_id) REFERENCES patients(patient_id)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Notification Service
@@ -78,7 +73,5 @@ CREATE TABLE IF NOT EXISTS notification_log (
     channel ENUM('EMAIL','SMS') NOT NULL,
     type VARCHAR(30) NOT NULL, -- CONFIRMED, CANCELLED, COMPLETED, ...
     message TEXT NOT NULL,
-    sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (appointment_id) REFERENCES appointments(appointment_id),
-    FOREIGN KEY (patient_id) REFERENCES patients(patient_id)
+    sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
