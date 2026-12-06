@@ -5,6 +5,7 @@
          
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ taglib prefix="fn" uri="jakarta.tags.functions" %>
+<%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 
 <!DOCTYPE html>
 <html lang="en">
@@ -223,7 +224,12 @@
 
                             Consultation Fee:
 
-                            <c:out value="${doctor.consultationFee}"/>
+                            <fmt:formatNumber
+                                value="${doctor.consultationFee}"
+                                minFractionDigits="2"
+                                maxFractionDigits="2"
+                                groupingUsed="false"
+                            />
 
                             EGP
 
