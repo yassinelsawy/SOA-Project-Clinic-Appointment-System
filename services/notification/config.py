@@ -28,12 +28,12 @@ class Config:
         "database": "clinic_system",
     }
 
-    # Downstream services called in Phase 2
+    # Downstream services called in Phase 2 (127.0.0.1 avoids Windows IPv6 localhost 2s stall)
     SERVICES = {
-        "appointment": "http://localhost:5001",
-        "doctor": "http://localhost:5002",
-        "billing": "http://localhost:5003",
-        "patient": "http://localhost:5004",
+        "appointment": "http://127.0.0.1:5001",
+        "doctor": "http://127.0.0.1:5002",
+        "billing": "http://127.0.0.1:5003",
+        "patient": "http://127.0.0.1:5004",
     }
     REQUEST_TIMEOUT = 3
 

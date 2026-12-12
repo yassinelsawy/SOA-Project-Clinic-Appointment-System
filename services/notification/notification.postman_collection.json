@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MediBook-20 Notification Service",
-    "description": "Notification Service (port 5005) Phase 1 & Phase 2 tests: /health, /api/notifications/send, /api/notifications, and unified JSON error handlers.",
+    "description": "Notification Service (port 5005) Phase 1 & Phase 2 tests: /health, /api/notifications/send, /api/notifications, and unified JSON error handlers.\nRequests marked (manual) need a service stopped; untick them in the Runner.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -389,6 +389,52 @@
                 "send"
               ]
             }
+          },
+          "response": []
+        },
+        {
+          "name": "Error - downstream service down (503) (manual)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 503\", () => pm.response.to.have.status(503));",
+                  "pm.test(\"Code SERVICE_UNAVAILABLE\", () => pm.expect(pm.response.json().error.code).to.eql(\"SERVICE_UNAVAILABLE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"appointment_id\": {{appointment_id}},\n  \"type\": \"CONFIRMED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{notification_url}}/api/notifications/send",
+              "host": [
+                "{{notification_url}}"
+              ],
+              "path": [
+                "api",
+                "notifications",
+                "send"
+              ]
+            },
+            "description": "MANUAL: stop Appointment (5001) or Billing (5003) before sending, then start it again. Expects 503 SERVICE_UNAVAILABLE. Untick this request in the Runner."
           },
           "response": []
         }
