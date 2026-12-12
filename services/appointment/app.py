@@ -1,10 +1,12 @@
+
 import mysql.connector
 import requests
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 
 from config import Config
 
 app = Flask(__name__)
+
 
 
 class ServiceError(Exception):
@@ -60,7 +62,7 @@ def get_db():
         raise ServiceError(503, "SERVICE_UNAVAILABLE", "Database is temporarily unavailable")
 
 
-def call_service(method, service_key, path, json_body=None, params=None):
+def call_service(method, service_key, path, json_body=None):
     """Call another service with timeout=3. Returns (status_code, json_body).
 
     Raises 503 SERVICE_UNAVAILABLE if the service is down, too slow,
@@ -75,7 +77,7 @@ def call_service(method, service_key, path, json_body=None, params=None):
     try:
         resp = requests.request(
             method, f"{base_url}{path}",
-            json=json_body, params=params,
+            json=json_body,
             timeout=Config.REQUEST_TIMEOUT,
         )
     except requests.exceptions.RequestException:
@@ -87,6 +89,81 @@ def call_service(method, service_key, path, json_body=None, params=None):
     return resp.status_code, body
 
 
+def is_positive_int(value):
+    # bool is a subclass of int in Python, so True would count as 1 without this check
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def appointment_to_json(row):
+    """Convert a DB row into JSON-safe values (timestamps become strings)."""
+    out = dict(row)
+    for key in ("created_at", "updated_at"):
+        if out.get(key) is not None:
+            out[key] = out[key].isoformat(sep=" ")
+    return out
+
+
+
+
+def insert_appointment(patient_id, doctor_id, slot_id, reason):
+    """Insert a CONFIRMED appointment and return its new id."""
+    conn = get_db()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO appointments (patient_id, doctor_id, slot_id, reason, status) "
+            "VALUES (%s, %s, %s, %s, 'CONFIRMED')",
+            (patient_id, doctor_id, slot_id, reason),
+        )
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def set_status(appointment_id, status):
+    conn = get_db()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "UPDATE appointments SET status = %s WHERE appointment_id = %s",
+            (status, appointment_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def load_appointment(appointment_id):
+    conn = get_db()
+    try:
+        cur = conn.cursor(dictionary=True)
+        cur.execute(
+            "SELECT appointment_id, patient_id, doctor_id, slot_id, reason, status, "
+            "created_at, updated_at FROM appointments WHERE appointment_id = %s",
+            (appointment_id,),
+        )
+        return cur.fetchone()
+    finally:
+        conn.close()
+
+
+def load_patient_appointments(patient_id):
+    conn = get_db()
+    try:
+        cur = conn.cursor(dictionary=True)
+        cur.execute(
+            "SELECT appointment_id, patient_id, doctor_id, slot_id, reason, status, "
+            "created_at, updated_at FROM appointments WHERE patient_id = %s "
+            "ORDER BY created_at DESC, appointment_id DESC",
+            (patient_id,),
+        )
+        return cur.fetchall()
+    finally:
+        conn.close()
+
+
+
 
 @app.get("/health")
 def health():
@@ -94,7 +171,165 @@ def health():
     return jsonify({"service": Config.SERVICE_NAME, "status": "UP"}), 200
 
 
+def validate_book_body():
+    """Step 1 of the booking flow: all four fields present and valid."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise ServiceError(400, "VALIDATION_ERROR", "Request body must be JSON")
+
+    missing = [f for f in ("patient_id", "doctor_id", "slot_id", "reason") if f not in data]
+    if missing:
+        raise ServiceError(400, "VALIDATION_ERROR",
+                           f"Missing required fields: {', '.join(missing)}")
+
+    for field in ("patient_id", "doctor_id", "slot_id"):
+        if not is_positive_int(data[field]):
+            raise ServiceError(400, "VALIDATION_ERROR", f"'{field}' must be a positive integer")
+
+    reason = data["reason"]
+    if not isinstance(reason, str):
+        raise ServiceError(400, "VALIDATION_ERROR", "'reason' must be a string")
+    reason = reason.strip()
+    if len(reason) > Config.REASON_MAX_LENGTH:
+        raise ServiceError(400, "VALIDATION_ERROR",
+                           f"'reason' must be at most {Config.REASON_MAX_LENGTH} characters")
+
+    return data["patient_id"], data["doctor_id"], data["slot_id"], reason
+
+
+def undo_booking(appointment_id, slot_id):
+    """Compensation (step 6 failed): cancel the appointment and free the slot.
+
+    Each undo step is tried on its own, so one failure never stops the other.
+    """
+    try:
+        set_status(appointment_id, "CANCELLED")
+    except Exception:
+        app.logger.exception("Compensation failed: could not cancel appointment %s", appointment_id)
+    try:
+        call_service("PUT", "doctor", f"/api/slots/{slot_id}/release")
+    except Exception:
+        app.logger.exception("Compensation failed: could not release slot %s", slot_id)
+
+
+@app.post("/api/appointments/book")
+def book():
+    # 1. Validate the body
+    patient_id, doctor_id, slot_id, reason = validate_book_body()
+
+    # 2. The patient must exist
+    status, _ = call_service("GET", "patient", f"/api/patients/{patient_id}")
+    if status == 404:
+        raise ServiceError(404, "NOT_FOUND", f"Patient {patient_id} not found")
+    if status != 200:
+        raise ServiceError(503, "SERVICE_UNAVAILABLE", "Patient service is temporarily unavailable")
+
+    # 3. The slot must exist and belong to the requested doctor
+    status, slot = call_service("GET", "doctor", f"/api/slots/{slot_id}")
+    if status == 404:
+        raise ServiceError(404, "NOT_FOUND", f"Slot {slot_id} not found")
+    if status != 200:
+        raise ServiceError(503, "SERVICE_UNAVAILABLE", "Doctor service is temporarily unavailable")
+    if slot.get("doctor_id") != doctor_id:
+        raise ServiceError(400, "VALIDATION_ERROR",
+                           f"Slot {slot_id} does not belong to doctor {doctor_id}")
+
+    
+    status, doctor = call_service("GET", "doctor", f"/api/doctors/{doctor_id}")
+    if status == 404:
+        raise ServiceError(404, "NOT_FOUND", f"Doctor {doctor_id} not found")
+    if status != 200:
+        raise ServiceError(503, "SERVICE_UNAVAILABLE", "Doctor service is temporarily unavailable")
+
+    # 4. Reserve the slot (one atomic UPDATE inside the Doctor service)
+    status, body = call_service("PUT", "doctor", f"/api/slots/{slot_id}/reserve")
+    if status == 409:
+        raise ServiceError(409, "SLOT_NOT_AVAILABLE", f"Slot {slot_id} is already booked")
+    if status == 404:
+        raise ServiceError(404, "NOT_FOUND", f"Slot {slot_id} not found")
+    if status != 200:
+        raise ServiceError(503, "SERVICE_UNAVAILABLE", "Doctor service is temporarily unavailable")
+
+    # 5. Save the appointment as CONFIRMED. If our own database fails,
+    try:
+        appointment_id = insert_appointment(patient_id, doctor_id, slot_id, reason)
+    except Exception:
+        try:
+            call_service("PUT", "doctor", f"/api/slots/{slot_id}/release")
+        except Exception:
+            app.logger.exception("Compensation failed: could not release slot %s", slot_id)
+        raise ServiceError(503, "SERVICE_UNAVAILABLE", "Database is temporarily unavailable")
+
+    # 6. Create the invoice. If this fails, undo steps 4 and 5 and answer 503.
+    try:
+        status, invoice = call_service(
+            "POST", "billing", "/api/billing/invoices",
+            {"appointment_id": appointment_id, "patient_id": patient_id, "doctor_id": doctor_id},
+        )
+        if status != 201:
+            raise ServiceError(503, "SERVICE_UNAVAILABLE",
+                               "Billing service is temporarily unavailable")
+    except ServiceError:
+        undo_booking(appointment_id, slot_id)
+        raise ServiceError(503, "SERVICE_UNAVAILABLE",
+                           "Billing service is temporarily unavailable, the booking was cancelled")
+
+    # 7. Send the notification. If this fails, the booking still succeeds.
+    notification = "FAILED"
+    try:
+        status, _ = call_service(
+            "POST", "notification", "/api/notifications/send",
+            {"appointment_id": appointment_id, "type": "CONFIRMED"},
+        )
+        if status == 201:
+            notification = "SENT"
+    except ServiceError:
+        pass
+
+    # 8. Booking response
+    return jsonify({
+        "appointment_id": appointment_id,
+        "status": "CONFIRMED",
+        "doctor": {
+            "doctor_id": doctor["doctor_id"],
+            "name": doctor["name"],
+            "room": doctor["room"],
+        },
+        "slot": {
+            "slot_id": slot["slot_id"],
+            "slot_date": slot["slot_date"],
+            "start_time": slot["start_time"],
+        },
+        "invoice": {
+            "total": invoice["total"],
+            "insurance_covered": invoice["insurance_covered"],
+            "booking_fee": invoice["booking_fee"],
+        },
+        "notification": notification,
+    }), 201
+
+
+@app.get("/api/appointments/<int:appointment_id>")
+def get_appointment(appointment_id):
+    row = load_appointment(appointment_id)
+    if row is None:
+        raise ServiceError(404, "NOT_FOUND", f"Appointment {appointment_id} not found")
+    return jsonify(appointment_to_json(row)), 200
+
+
+@app.get("/api/appointments")
+def list_appointments():
+    raw = request.args.get("patient_id")
+    if raw is None or raw.strip() == "":
+        raise ServiceError(400, "VALIDATION_ERROR", "patient_id query parameter is required")
+    if not raw.isascii() or not raw.isdigit() or int(raw) < 1:
+        raise ServiceError(400, "VALIDATION_ERROR", "patient_id must be a positive integer")
+
+    rows = load_patient_appointments(int(raw))
+    return jsonify([appointment_to_json(r) for r in rows]), 200
+
+
 
 
 if __name__ == "__main__":
-    app.run(host=Config.HOST, port=Config.PORT, debug=Config.DEBUG)
+    app.run(host=Config.HOST, port=Config.PORT, debug=Config.DEBUG, threaded=True)

@@ -2,30 +2,26 @@ import os
 
 
 class Config:
-    
     T = 20
     CLINIC_NAME = f"MediBook-{T}"                   
     BOOKING_FEE = 20 + T                            
     LOYALTY_THRESHOLD = 3 + (T % 3)                 
     LOYALTY_DISCOUNT_PERCENT = 10
 
-    
     SERVICE_NAME = "appointment"                    
     HOST = "127.0.0.1"
     PORT = 5001
-    
     DEBUG = False
 
-    
     DB_CONFIG = {
         "host": "localhost",
         "port": 3306,
         "user": "clinic_user",
         "password": os.environ.get("CLINIC_DB_PASSWORD", ""),
         "database": "clinic_system",
+        "connection_timeout": 5,
     }
 
-    
     SERVICES = {
         "doctor": "http://localhost:5002",
         "billing": "http://localhost:5003",
@@ -33,5 +29,6 @@ class Config:
         "notification": "http://localhost:5005",
     }
 
-    
     REQUEST_TIMEOUT = 3
+
+    REASON_MAX_LENGTH = 255
