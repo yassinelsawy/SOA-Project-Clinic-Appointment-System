@@ -8,6 +8,13 @@
 
     <display-name>MediBook-20</display-name>
 
+    <!-- Fixed locale for fmt:formatNumber, so money is always "600.00"
+         whatever language the browser sends (or none at all). -->
+    <context-param>
+        <param-name>jakarta.servlet.jsp.jstl.fmt.locale</param-name>
+        <param-value>en-US</param-value>
+    </context-param>
+
     <welcome-file-list>
         <welcome-file>doctors</welcome-file>
     </welcome-file-list>

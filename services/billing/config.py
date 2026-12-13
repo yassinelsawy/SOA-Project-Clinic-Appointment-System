@@ -21,9 +21,9 @@ class Config:
         "database": "clinic_system",
     }
 
-    # Other services this service calls
-    DOCTOR_SERVICE_URL = "http://localhost:5002"
-    PATIENT_SERVICE_URL = "http://localhost:5004"
+    # Other services this service calls (127.0.0.1 avoids the Windows IPv6 localhost 2s stall)
+    DOCTOR_SERVICE_URL = "http://127.0.0.1:5002"
+    PATIENT_SERVICE_URL = "http://127.0.0.1:5004"
 
     # Timeout (seconds) for every call to another service
     REQUEST_TIMEOUT = 3

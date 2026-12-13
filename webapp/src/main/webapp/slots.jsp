@@ -96,6 +96,17 @@
             color: #176b3a;
         }
 
+        .book-link {
+            display: inline-block;
+            margin-top: 9px;
+            padding: 6px 14px;
+            background: #173b57;
+            color: white;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 13px;
+        }
+
         .empty-state {
             background: white;
             border-radius: 10px;
@@ -204,6 +215,13 @@
                                     <c:out value="${slot.status}"/>
 
                                 </div>
+
+                                <a class="book-link"
+                                   href="${pageContext.request.contextPath}/quote?doctorId=${doctor.doctorId}&slotId=${slot.slotId}">
+
+                                    Book
+
+                                </a>
 
                             </div>
 
