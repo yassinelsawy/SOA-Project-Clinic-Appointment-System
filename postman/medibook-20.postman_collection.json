@@ -1832,7 +1832,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"test.{{$timestamp}}@medibook.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"pass123\",\n  \"insurance_plan_code\": \"GOLD\"\n}",
+                  "raw": "{\n  \"name\": \"Test Patient\",\n  \"email\": \"test.gold.{{$timestamp}}@medibook.com\",\n  \"phone\": \"01012345678\",\n  \"password\": \"pass123\",\n  \"insurance_plan_code\": \"GOLD\"\n}",
                   "options": {
                     "raw": {
                       "language": "json"
