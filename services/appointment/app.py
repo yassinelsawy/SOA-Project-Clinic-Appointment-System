@@ -329,6 +329,140 @@ def list_appointments():
     return jsonify([appointment_to_json(r) for r in rows]), 200
 
 
+# ---------------------------------------------------------------------------
+# F2: Reschedule appointment (Eyad)
+# ---------------------------------------------------------------------------
+
+def update_appointment_slot(appointment_id, new_slot_id):
+    """Update slot_id for a CONFIRMED appointment and return affected row count."""
+    conn = get_db()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "UPDATE appointments SET slot_id = %s "
+            "WHERE appointment_id = %s AND status = 'CONFIRMED'",
+            (new_slot_id, appointment_id),
+        )
+        conn.commit()
+        return cur.rowcount
+    finally:
+        conn.close()
+
+
+def validate_reschedule_body():
+    """Validate JSON body for PUT /api/appointments/{id}/reschedule."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise ServiceError(400, "VALIDATION_ERROR", "Request body must be JSON")
+    if "new_slot_id" not in data:
+        raise ServiceError(400, "VALIDATION_ERROR", "Missing required field: new_slot_id")
+    new_slot_id = data["new_slot_id"]
+    if not is_positive_int(new_slot_id):
+        raise ServiceError(400, "VALIDATION_ERROR", "'new_slot_id' must be a positive integer")
+    return new_slot_id
+
+
+def undo_reschedule_slots(new_slot_id, old_slot_id=None):
+    """Compensate slot state if a later reschedule step fails."""
+    try:
+        call_service("PUT", "doctor", f"/api/slots/{new_slot_id}/release")
+    except Exception:
+        app.logger.exception("Reschedule compensation failed: could not release new slot %s", new_slot_id)
+    if old_slot_id is not None:
+        try:
+            call_service("PUT", "doctor", f"/api/slots/{old_slot_id}/reserve")
+        except Exception:
+            app.logger.exception("Reschedule compensation failed: could not re-reserve old slot %s", old_slot_id)
+
+
+@app.put("/api/appointments/<int:appointment_id>/reschedule")
+def reschedule_appointment(appointment_id):
+    """F2: Move a CONFIRMED appointment to another slot of the same doctor."""
+    new_slot_id = validate_reschedule_body()
+
+    appt = load_appointment(appointment_id)
+    if appt is None:
+        raise ServiceError(404, "NOT_FOUND", f"Appointment {appointment_id} not found")
+    if appt["status"] != "CONFIRMED":
+        raise ServiceError(
+            409,
+            "INVALID_STATUS",
+            f"Only CONFIRMED appointments can be rescheduled (current status: {appt['status']})",
+        )
+
+    old_slot_id = appt["slot_id"]
+    if new_slot_id == old_slot_id:
+        raise ServiceError(400, "VALIDATION_ERROR", "New slot must be different from the current slot")
+
+    # Verify the new slot exists and belongs to the same doctor
+    status, new_slot = call_service("GET", "doctor", f"/api/slots/{new_slot_id}")
+    if status == 404:
+        raise ServiceError(404, "NOT_FOUND", f"Slot {new_slot_id} not found")
+    if status != 200:
+        raise ServiceError(503, "SERVICE_UNAVAILABLE", "Doctor service is temporarily unavailable")
+    if new_slot.get("doctor_id") != appt["doctor_id"]:
+        raise ServiceError(
+            400,
+            "VALIDATION_ERROR",
+            f"Slot {new_slot_id} does not belong to doctor {appt['doctor_id']}",
+        )
+
+    # Reserve the new slot first so two concurrent reschedules cannot double-book
+    status, _ = call_service("PUT", "doctor", f"/api/slots/{new_slot_id}/reserve")
+    if status == 409:
+        raise ServiceError(409, "SLOT_NOT_AVAILABLE", f"Slot {new_slot_id} is already booked")
+    if status == 404:
+        raise ServiceError(404, "NOT_FOUND", f"Slot {new_slot_id} not found")
+    if status != 200:
+        raise ServiceError(503, "SERVICE_UNAVAILABLE", "Doctor service is temporarily unavailable")
+
+    # Release the old slot; if this fails, release the newly reserved slot
+    try:
+        status, _ = call_service("PUT", "doctor", f"/api/slots/{old_slot_id}/release")
+        if status != 200:
+            raise ServiceError(503, "SERVICE_UNAVAILABLE", "Could not release old slot")
+    except ServiceError:
+        undo_reschedule_slots(new_slot_id)
+        raise ServiceError(
+            503,
+            "SERVICE_UNAVAILABLE",
+            "Doctor service is temporarily unavailable, reschedule was cancelled",
+        )
+
+    # Update our appointment's slot_id; invoice stays unchanged
+    try:
+        affected = update_appointment_slot(appointment_id, new_slot_id)
+    except Exception:
+        undo_reschedule_slots(new_slot_id, old_slot_id)
+        raise ServiceError(503, "SERVICE_UNAVAILABLE", "Database is temporarily unavailable")
+    if affected == 0:
+        undo_reschedule_slots(new_slot_id, old_slot_id)
+        raise ServiceError(409, "INVALID_STATUS", "Appointment is no longer CONFIRMED")
+
+    # Best-effort notification: failure never rolls back a completed reschedule
+    notification = "FAILED"
+    try:
+        status, _ = call_service(
+            "POST",
+            "notification",
+            "/api/notifications/send",
+            {"appointment_id": appointment_id, "type": "RESCHEDULED"},
+        )
+        if status == 201:
+            notification = "SENT"
+    except ServiceError:
+        pass
+
+    updated = load_appointment(appointment_id)
+    result = appointment_to_json(updated)
+    result["old_slot_id"] = old_slot_id
+    result["slot"] = {
+        "slot_id": new_slot["slot_id"],
+        "slot_date": new_slot["slot_date"],
+        "start_time": new_slot["start_time"],
+    }
+    result["notification"] = notification
+    return jsonify(result), 200
 
 
 if __name__ == "__main__":
