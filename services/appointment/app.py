@@ -1,4 +1,7 @@
 
+import re
+from datetime import datetime
+
 import mysql.connector
 import requests
 from flask import Flask, jsonify, request
@@ -90,7 +93,6 @@ def call_service(method, service_key, path, json_body=None):
 
 
 def is_positive_int(value):
-    # bool is a subclass of int in Python, so True would count as 1 without this check
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
 
 
@@ -130,6 +132,40 @@ def set_status(appointment_id, status):
             (status, appointment_id),
         )
         conn.commit()
+    finally:
+        conn.close()
+
+
+def transition_status(appointment_id, from_status, to_status):
+    """Change the status only if it is still from_status.
+
+    Returns the number of rows changed. 0 means somebody else changed it first
+    (for example a double click on Cancel), so the caller answers 409.
+    """
+    conn = get_db()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "UPDATE appointments SET status = %s WHERE appointment_id = %s AND status = %s",
+            (to_status, appointment_id, from_status),
+        )
+        conn.commit()
+        return cur.rowcount
+    finally:
+        conn.close()
+
+
+def load_doctor_appointments(doctor_id):
+    conn = get_db()
+    try:
+        cur = conn.cursor(dictionary=True)
+        cur.execute(
+            "SELECT appointment_id, patient_id, doctor_id, slot_id, reason, status, "
+            "created_at, updated_at FROM appointments WHERE doctor_id = %s "
+            "ORDER BY appointment_id",
+            (doctor_id,),
+        )
+        return cur.fetchall()
     finally:
         conn.close()
 
@@ -198,7 +234,7 @@ def validate_book_body():
 
 
 def undo_booking(appointment_id, slot_id):
-    """Compensation (step 6 failed): cancel the appointment and free the slot.
+    """Compensation (step 6 failed): cancel the appointment, free the slot, cancel any invoice.
 
     Each undo step is tried on its own, so one failure never stops the other.
     """
@@ -210,6 +246,10 @@ def undo_booking(appointment_id, slot_id):
         call_service("PUT", "doctor", f"/api/slots/{slot_id}/release")
     except Exception:
         app.logger.exception("Compensation failed: could not release slot %s", slot_id)
+    try:
+        call_service("PUT", "billing", f"/api/billing/invoices/{appointment_id}/cancel")
+    except Exception:
+        app.logger.exception("Compensation: could not cancel invoice of appointment %s", appointment_id)
 
 
 @app.post("/api/appointments/book")
@@ -317,21 +357,210 @@ def get_appointment(appointment_id):
     return jsonify(appointment_to_json(row)), 200
 
 
+def parse_iso_date(raw):
+    """Accept only YYYY-MM-DD that is a real calendar date."""
+    if raw is None or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+        raise ServiceError(400, "VALIDATION_ERROR", "date must be in the format YYYY-MM-DD")
+    try:
+        datetime.strptime(raw, "%Y-%m-%d")
+    except ValueError:
+        raise ServiceError(400, "VALIDATION_ERROR", "date is not a valid calendar date")
+    return raw
+
+
+def parse_id_param(raw, name):
+    if not raw.isascii() or not raw.isdigit() or int(raw) < 1:
+        raise ServiceError(400, "VALIDATION_ERROR", f"{name} must be a positive integer")
+    return int(raw)
+
+
+def list_doctor_day(doctor_id, date):
+    """F1: a doctor's appointments on one date.
+
+    The appointments table has no date column, so every slot is read from the
+    Doctor & Schedule Service and only the appointments on that date are kept.
+    Each item also carries patient_name, slot_date and start_time for the dashboard.
+    """
+    status, _ = call_service("GET", "doctor", f"/api/doctors/{doctor_id}")
+    if status == 404:
+        raise ServiceError(404, "NOT_FOUND", f"Doctor {doctor_id} not found")
+    if status != 200:
+        raise ServiceError(503, "SERVICE_UNAVAILABLE", "Doctor service is temporarily unavailable")
+
+    slot_cache = {}
+    patient_cache = {}
+    result = []
+    for row in load_doctor_appointments(doctor_id):
+        slot_id = row["slot_id"]
+        if slot_id not in slot_cache:
+            status, slot = call_service("GET", "doctor", f"/api/slots/{slot_id}")
+            if status == 404:
+                slot_cache[slot_id] = None
+            elif status == 200:
+                slot_cache[slot_id] = slot
+            else:
+                raise ServiceError(503, "SERVICE_UNAVAILABLE",
+                                   "Doctor service is temporarily unavailable")
+        slot = slot_cache[slot_id]
+        if slot is None or slot.get("slot_date") != date:
+            continue
+
+        patient_id = row["patient_id"]
+        if patient_id not in patient_cache:
+            status, patient = call_service("GET", "patient", f"/api/patients/{patient_id}")
+            if status == 200:
+                patient_cache[patient_id] = patient.get("name")
+            elif status == 404:
+                patient_cache[patient_id] = None
+            else:
+                raise ServiceError(503, "SERVICE_UNAVAILABLE",
+                                   "Patient service is temporarily unavailable")
+
+        item = appointment_to_json(row)
+        item["patient_name"] = patient_cache[patient_id]
+        item["slot_date"] = slot["slot_date"]
+        item["start_time"] = slot["start_time"]
+        result.append(item)
+
+    result.sort(key=lambda a: (a["start_time"], a["appointment_id"]))
+    return jsonify(result), 200
+
+
 @app.get("/api/appointments")
 def list_appointments():
+    doctor_raw = request.args.get("doctor_id")
+    if doctor_raw is not None:
+        doctor_id = parse_id_param(doctor_raw.strip(), "doctor_id")
+        date = parse_iso_date(request.args.get("date"))
+        return list_doctor_day(doctor_id, date)
+
     raw = request.args.get("patient_id")
     if raw is None or raw.strip() == "":
-        raise ServiceError(400, "VALIDATION_ERROR", "patient_id query parameter is required")
-    if not raw.isascii() or not raw.isdigit() or int(raw) < 1:
-        raise ServiceError(400, "VALIDATION_ERROR", "patient_id must be a positive integer")
+        raise ServiceError(400, "VALIDATION_ERROR",
+                           "patient_id (or doctor_id with date) query parameter is required")
+    patient_id = parse_id_param(raw, "patient_id")
 
-    rows = load_patient_appointments(int(raw))
+    rows = load_patient_appointments(patient_id)
     return jsonify([appointment_to_json(r) for r in rows]), 200
 
 
-# ---------------------------------------------------------------------------
-# F2: Reschedule appointment (Eyad)
-# ---------------------------------------------------------------------------
+
+def notify(appointment_id, notif_type):
+    """Best-effort notification. Never raises: returns "SENT" or "FAILED"."""
+    try:
+        status, _ = call_service(
+            "POST", "notification", "/api/notifications/send",
+            {"appointment_id": appointment_id, "type": notif_type},
+        )
+        return "SENT" if status == 201 else "FAILED"
+    except ServiceError:
+        return "FAILED"
+
+
+def load_confirmed_or_fail(appointment_id):
+    """Step 1 of cancel/complete: 404 if missing, 409 INVALID_STATUS if not CONFIRMED."""
+    appt = load_appointment(appointment_id)
+    if appt is None:
+        raise ServiceError(404, "NOT_FOUND", f"Appointment {appointment_id} not found")
+    if appt["status"] != "CONFIRMED":
+        raise ServiceError(409, "INVALID_STATUS",
+                           f"Only CONFIRMED appointments can be changed (current status: {appt['status']})")
+    return appt
+
+
+def undo_cancel(appointment_id, slot_id):
+    """Billing failed after the slot was released: take the slot back and reopen the appointment.
+
+    Returns True if everything was rolled back. If the slot was taken by someone
+    else in the meantime, the appointment stays CANCELLED (never double-book).
+    """
+    try:
+        status, _ = call_service("PUT", "doctor", f"/api/slots/{slot_id}/reserve")
+        if status == 200:
+            transition_status(appointment_id, "CANCELLED", "CONFIRMED")
+            return True
+        app.logger.error("Cancel rollback: slot %s could not be reserved again (status %s)", slot_id, status)
+    except Exception:
+        app.logger.exception("Cancel rollback failed for appointment %s", appointment_id)
+    return False
+
+
+@app.put("/api/appointments/<int:appointment_id>/cancel")
+def cancel_appointment(appointment_id):
+    # 1. Load the appointment: 404 if missing, 409 INVALID_STATUS if not CONFIRMED
+    appt = load_confirmed_or_fail(appointment_id)
+    slot_id = appt["slot_id"]
+
+    # 2. Set the status to CANCELLED (only if it is still CONFIRMED)
+    if transition_status(appointment_id, "CONFIRMED", "CANCELLED") == 0:
+        raise ServiceError(409, "INVALID_STATUS", "Appointment is no longer CONFIRMED")
+
+    # 3. Release the slot so someone else can book it.
+    
+    try:
+        status, _ = call_service("PUT", "doctor", f"/api/slots/{slot_id}/release")
+        if status not in (200, 404, 409):
+            raise ServiceError(503, "SERVICE_UNAVAILABLE", "Doctor service is temporarily unavailable")
+    except ServiceError:
+        transition_status(appointment_id, "CANCELLED", "CONFIRMED")
+        raise ServiceError(503, "SERVICE_UNAVAILABLE",
+                           "Doctor service is temporarily unavailable, the appointment was not cancelled")
+
+    # 4. Cancel the invoice. 404 (no invoice) and 409 (already cancelled) are fine.
+    try:
+        status, _ = call_service("PUT", "billing", f"/api/billing/invoices/{appointment_id}/cancel")
+        if status not in (200, 404, 409):
+            raise ServiceError(503, "SERVICE_UNAVAILABLE", "Billing service is temporarily unavailable")
+    except ServiceError:
+        rolled_back = undo_cancel(appointment_id, slot_id)
+        message = ("Billing service is temporarily unavailable, the appointment was not cancelled"
+                   if rolled_back else
+                   "Billing service is temporarily unavailable, please try again")
+        raise ServiceError(503, "SERVICE_UNAVAILABLE", message)
+
+    # 5. Notify. If this fails, the cancellation still succeeds.
+    notification = notify(appointment_id, "CANCELLED")
+
+    # 6. Return the updated appointment
+    result = appointment_to_json(load_appointment(appointment_id))
+    result["notification"] = notification
+    return jsonify(result), 200
+
+
+@app.put("/api/appointments/<int:appointment_id>/complete")
+def complete_appointment(appointment_id):
+    # 1. Load the appointment: 404 if missing, 409 INVALID_STATUS if not CONFIRMED
+    appt = load_confirmed_or_fail(appointment_id)
+
+    # 2. Set the status to COMPLETED (only if it is still CONFIRMED)
+    if transition_status(appointment_id, "CONFIRMED", "COMPLETED") == 0:
+        raise ServiceError(409, "INVALID_STATUS", "Appointment is no longer CONFIRMED")
+
+    # 3. Add one completed visit to the patient (this is how the loyalty discount is earned).
+    
+    try:
+        status, _ = call_service("PUT", "patient", f"/api/patients/{appt['patient_id']}/visits")
+    except ServiceError:
+        transition_status(appointment_id, "COMPLETED", "CONFIRMED")
+        raise ServiceError(503, "SERVICE_UNAVAILABLE",
+                           "Patient service is temporarily unavailable, the visit was not completed")
+    if status != 200:
+        transition_status(appointment_id, "COMPLETED", "CONFIRMED")
+        if status == 404:
+            raise ServiceError(404, "NOT_FOUND", f"Patient {appt['patient_id']} not found")
+        raise ServiceError(503, "SERVICE_UNAVAILABLE",
+                           "Patient service is temporarily unavailable, the visit was not completed")
+
+    # 4. Notify. If this fails, the visit is still completed.
+    notification = notify(appointment_id, "COMPLETED")
+
+    # 5. Return the updated appointment
+    result = appointment_to_json(load_appointment(appointment_id))
+    result["notification"] = notification
+    return jsonify(result), 200
+
+
+
 
 def update_appointment_slot(appointment_id, new_slot_id):
     """Update slot_id for a CONFIRMED appointment and return affected row count."""
