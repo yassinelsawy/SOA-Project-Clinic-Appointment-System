@@ -110,6 +110,25 @@
             background: #8f2e2e;
         }
 
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-reschedule {
+            display: inline-block;
+            padding: 8px 14px;
+            background: #1877a8;
+            color: white;
+            border-radius: 6px;
+            font-size: 13px;
+            text-decoration: none;
+        }
+
+        .btn-reschedule:hover {
+            background: #125c83;
+        }
+
         .success-note {
             background: #e6f4ea;
             color: #1e6b34;
@@ -209,6 +228,15 @@
         </p>
     </c:if>
 
+    <c:if test="${not empty param.rescheduled}">
+        <p class="success-note">
+            Appointment #<c:out value="${param.rescheduled}" /> was moved to the new time.
+            <c:if test="${param.notification == 'FAILED'}">
+                (The confirmation message could not be sent.)
+            </c:if>
+        </p>
+    </c:if>
+
     <section class="card">
 
         <h2>Your Appointments</h2>
@@ -275,16 +303,22 @@
                                 </c:choose>
                             </td>
                             <td>
-                                <%-- Cancel only on CONFIRMED rows --%>
+                                <%-- Reschedule (F2) and Cancel only on CONFIRMED rows --%>
                                 <c:choose>
                                     <c:when test="${appt.status == 'CONFIRMED'}">
-                                        <form method="POST"
-                                              action="${pageContext.request.contextPath}/cancel"
-                                              style="margin: 0;"
-                                              onsubmit="return confirm('Cancel appointment #${appt.appointmentId}?');">
-                                            <input type="hidden" name="appointmentId" value="${appt.appointmentId}" />
-                                            <button type="submit" class="btn-cancel">Cancel</button>
-                                        </form>
+                                        <div class="actions">
+                                            <a class="btn-reschedule"
+                                               href="${pageContext.request.contextPath}/reschedule?appointmentId=${appt.appointmentId}">
+                                                Reschedule
+                                            </a>
+                                            <form method="POST"
+                                                  action="${pageContext.request.contextPath}/cancel"
+                                                  style="margin: 0;"
+                                                  onsubmit="return confirm('Cancel appointment #${appt.appointmentId}?');">
+                                                <input type="hidden" name="appointmentId" value="${appt.appointmentId}" />
+                                                <button type="submit" class="btn-cancel">Cancel</button>
+                                            </form>
+                                        </div>
                                     </c:when>
                                     <c:otherwise>—</c:otherwise>
                                 </c:choose>
