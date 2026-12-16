@@ -35,10 +35,8 @@ public class CancelServlet extends HttpServlet {
 
         int patientId = (Integer) request.getSession().getAttribute("patient_id");
 
-        int appointmentId;
-        try {
-            appointmentId = Integer.parseInt(request.getParameter("appointmentId").trim());
-        } catch (RuntimeException e) {    // missing or not a number
+        int appointmentId = parsePositiveInt(request.getParameter("appointmentId"));
+        if (appointmentId <= 0) {
             forwardError(request, response, 400, "Invalid appointment.");
             return;
         }
@@ -73,6 +71,19 @@ public class CancelServlet extends HttpServlet {
         } catch (RuntimeException e) {
             getServletContext().log("Unexpected error in CancelServlet", e);
             forwardError(request, response, 500, "An unexpected error occurred. Please try again.");
+        }
+    }
+
+    // The id as a positive number, or -1 when it is missing, not a number, 0 or negative
+    private static int parsePositiveInt(String value) {
+        if (value == null) {
+            return -1;
+        }
+        try {
+            int n = Integer.parseInt(value.trim());
+            return n > 0 ? n : -1;
+        } catch (NumberFormatException e) {
+            return -1;
         }
     }
 

@@ -158,11 +158,15 @@ public class RescheduleServlet extends HttpServlet {
         return appt.getAsJsonObject();
     }
 
+    // The id as a positive number, or -1 when it is missing, not a number, 0 or negative
     private static int parsePositiveInt(String value) {
+        if (value == null) {
+            return -1;
+        }
         try {
             int n = Integer.parseInt(value.trim());
             return n > 0 ? n : -1;
-        } catch (RuntimeException e) {     // null or not a number
+        } catch (NumberFormatException e) {
             return -1;
         }
     }
