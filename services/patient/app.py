@@ -30,7 +30,9 @@ def call_service(method, service, path, json_body=None, params=None):
     try:
         response = requests.request(method, url, json=json_body, params=params,
                                     timeout=config.REQUEST_TIMEOUT)
-    except (requests.ConnectionError, requests.Timeout):
+    except requests.RequestException:
+        # Base class of every requests error (connection refused, timeout, broken
+        # response...), so any failure to reach the other service is a clean 503
         raise ServiceUnavailable(f"The {service} service is unavailable")
     try:
         body = response.json()
