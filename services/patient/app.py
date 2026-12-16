@@ -227,6 +227,23 @@ def add_visit(patient_id):
     return jsonify(to_profile(load_patient(patient_id))), 200
 
 
+# Phase 3 (task 3.3): GET /api/patients/{patient_id}/appointments
+# Profile from our own table + the list from the Appointment Service (never its table)
+@app.route("/api/patients/<int:patient_id>/appointments", methods=["GET"])
+def get_patient_appointments(patient_id):
+    row = load_patient(patient_id)
+    if row is None:
+        return error("NOT_FOUND", f"Patient {patient_id} not found", 404)
+
+    # If Appointment is down, call_service raises ServiceUnavailable -> clean 503
+    status, body = call_service("GET", "appointment", "/api/appointments",
+                                params={"patient_id": patient_id})
+    if status != 200 or not isinstance(body, list):
+        return error("SERVICE_UNAVAILABLE", "The appointment service could not return the list", 503)
+
+    return jsonify({"patient": to_profile(row), "appointments": body}), 200
+
+
 # ---------------------------------------------------------------------------
 # Error handlers: every error is JSON, never an HTML page (ground rules 3 and 5)
 # ---------------------------------------------------------------------------

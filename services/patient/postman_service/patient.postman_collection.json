@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "56a649e6-d894-4dcd-bb3d-fe953414f138",
     "name": "MediBook-20 Patient Service",
-    "description": "Patient Service (port 5004) Phase 1 tests. Spec section 5.2.\nRun folder 1 once. Requests marked (manual) need a service stopped; untick them in the Runner.",
+    "description": "Patient Service (port 5004) Phase 1 and 3 tests. Spec section 5.2.\nRun folder 1 once. Requests marked (manual) need a service stopped; untick them in the Runner.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "_exporter_id": "38174675"
   },
@@ -1691,6 +1691,144 @@
         }
       ],
       "description": "Checks the JSON error handlers (ground rule 3): never an HTML page."
+    },
+    {
+      "name": "7 Appointment history (Phase 3)",
+      "item": [
+        {
+          "name": "Success - profile + list",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"Has patient profile\", () => pm.expect(body.patient.patient_id).to.eql(Number(pm.collectionVariables.get(\"patient_id\"))));",
+                  "pm.test(\"No password_hash\", () => pm.expect(body.patient).to.not.have.property(\"password_hash\"));",
+                  "pm.test(\"appointments is a list\", () => pm.expect(body.appointments).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{patient_url}}/api/patients/{{patient_id}}/appointments",
+              "host": [
+                "{{patient_url}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "{{patient_id}}",
+                "appointments"
+              ]
+            },
+            "description": "Needs the Appointment Service (port 5001) running. The list comes from GET /api/appointments?patient_id= (newest first)."
+          },
+          "response": []
+        },
+        {
+          "name": "Error - not found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"error.code is NOT_FOUND\", () => pm.expect(pm.response.json().error.code).to.eql(\"NOT_FOUND\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{patient_url}}/api/patients/99999/appointments",
+              "host": [
+                "{{patient_url}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "99999",
+                "appointments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Error - id not a number",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{patient_url}}/api/patients/abc/appointments",
+              "host": [
+                "{{patient_url}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "abc",
+                "appointments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Error - Appointment down (manual)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 503\", () => pm.response.to.have.status(503));",
+                  "pm.test(\"error.code is SERVICE_UNAVAILABLE\", () => pm.expect(pm.response.json().error.code).to.eql(\"SERVICE_UNAVAILABLE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{patient_url}}/api/patients/{{patient_id}}/appointments",
+              "host": [
+                "{{patient_url}}"
+              ],
+              "path": [
+                "api",
+                "patients",
+                "{{patient_id}}",
+                "appointments"
+              ]
+            },
+            "description": "MANUAL: stop the Appointment Service (port 5001), send, then start it again."
+          },
+          "response": []
+        }
+      ],
+      "description": "Task 3.3: GET /api/patients/{id}/appointments returns the profile from the patients table and the list from the Appointment Service."
     }
   ],
   "event": [
