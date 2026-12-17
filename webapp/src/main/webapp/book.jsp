@@ -254,7 +254,8 @@
                    id="reason"
                    name="reason"
                    maxlength="255"
-                   placeholder="e.g. checkup"/>
+                   placeholder="e.g. checkup"
+                   required/>
 
             <br/>
 
