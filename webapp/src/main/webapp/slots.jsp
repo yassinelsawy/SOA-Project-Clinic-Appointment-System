@@ -216,12 +216,12 @@
 
                                 </div>
 
-                                <a class="book-link"
-                                   href="${pageContext.request.contextPath}/quote?doctorId=${doctor.doctorId}&slotId=${slot.slotId}">
-
-                                    Book
-
-                                </a>
+                                <c:if test="${slot.status == 'AVAILABLE'}">
+                                    <a class="book-link"
+                                       href="${pageContext.request.contextPath}/quote?doctorId=${doctor.doctorId}&amp;slotId=${slot.slotId}">
+                                        Book
+                                    </a>
+                                </c:if>
 
                             </div>
 

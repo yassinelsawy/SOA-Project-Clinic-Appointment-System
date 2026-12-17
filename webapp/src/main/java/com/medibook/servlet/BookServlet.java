@@ -77,6 +77,17 @@ public class BookServlet extends HttpServlet {
             }
 
             Booking booking = GSON.fromJson(bookingJson, Booking.class);
+            if (booking == null
+                    || booking.getAppointmentId() <= 0
+                    || !"CONFIRMED".equals(booking.getStatus())
+                    || booking.getDoctor() == null
+                    || booking.getSlot() == null
+                    || booking.getInvoice() == null) {
+                throw new ServiceException(
+                        502,
+                        "The Appointment Service returned an invalid booking."
+                );
+            }
 
             // Post/Redirect/Get: keep the result in the session and redirect,
             // so refreshing the confirmation page does not book a second time.

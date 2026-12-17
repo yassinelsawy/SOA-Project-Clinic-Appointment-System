@@ -78,6 +78,10 @@
             text-decoration: none;
         }
 
+        .back-link + .back-link {
+            margin-left: 18px;
+        }
+
     </style>
 
 </head>
@@ -150,6 +154,13 @@
        href="${pageContext.request.contextPath}/doctors">
 
         ← Back to Doctors
+
+    </a>
+
+    <a class="back-link"
+       href="${pageContext.request.contextPath}/my-appointments">
+
+        View My Appointments
 
     </a>
 

@@ -37,6 +37,11 @@
             background: #173b57;
             color: white;
             padding: 22px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
         }
 
         header h1 {
@@ -44,8 +49,25 @@
         }
 
         header p {
-            margin-bottom: 0;
+            margin: 6px 0 0;
             color: #dce8f0;
+        }
+
+        .header-nav {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header-nav a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .header-nav button {
+            padding: 8px 14px;
+            background: transparent;
+            border: 1px solid #dce8f0;
         }
 
         main {
@@ -147,9 +169,18 @@
 
 <header>
 
-    <h1><c:out value="${clinicName}" /></h1>
+    <div>
+        <h1><c:out value="${clinicName}" /></h1>
 
-    <p>Find your doctor and explore available appointments.</p>
+        <p>Find your doctor and explore available appointments.</p>
+    </div>
+
+    <nav class="header-nav">
+        <a href="${pageContext.request.contextPath}/my-appointments">My appointments</a>
+        <form method="POST" action="${pageContext.request.contextPath}/logout">
+            <button type="submit">Log out</button>
+        </form>
+    </nav>
 
 </header>
 
